@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2단계 효과 얹기 · 모션 실습실</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+<script src="assets/js/content.js"></script>
+<script src="assets/js/common.js"></script>
+<style>
+  .meter{position:sticky;top:64px;z-index:20;background:var(--bg);padding:12px 0;border-bottom:1.5px solid var(--line);margin-bottom:16px}
+  .meter-in{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .pips{display:flex;gap:6px}
+  .pips i{width:30px;height:30px;border-radius:50%;border:2px dashed var(--line);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:14px;transition:.4s cubic-bezier(.3,1.7,.5,1)}
+  .pips i.on{background:var(--ok);border:2px solid var(--ok);color:#fff;transform:scale(1.12)}
+  .mine{font-size:14px;color:var(--sub);flex:1;min-width:200px}
+  .mine b{color:var(--ink)}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .tab{border:1.5px solid var(--line);background:var(--paper);border-radius:999px;padding:7px 16px;font-weight:700;font-size:15px;transition:.2s cubic-bezier(.3,1.6,.5,1)}
+  .tab:hover{transform:scale(1.06);border-color:var(--accent)}
+  .tab[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px;align-items:center}
+  .filters .note{margin-right:4px}
+  .fx{display:flex;flex-direction:column;gap:8px;padding:12px 12px 14px;position:relative}
+  .fx .media{transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
+  .fx:hover .media{transform:scale(1.03)}
+  .fx .top{display:flex;gap:6px;flex-wrap:wrap}
+  .fx h3{font-size:19px;display:flex;align-items:center;gap:8px}
+  .fx h3 small{font-family:var(--f-body);font-size:12px;color:var(--dim);font-weight:700}
+  .fx p{font-size:14px;color:var(--sub)}
+  .fx.dim{opacity:.5}
+  .fx.dim:hover{opacity:.9}
+  .fx.applied{border-color:var(--ok)}
+  .fx.applied::after{content:"✓";position:absolute;top:-10px;right:-10px;width:34px;height:34px;border-radius:50%;background:var(--ok);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;box-shadow:var(--shadow);animation:popIn .5s cubic-bezier(.3,1.8,.5,1)}
+  @keyframes popIn{from{transform:scale(0)}}
+  .fx .open{margin-top:auto;font-size:14px;font-weight:700;color:var(--accent)}
+  .grid-fx{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+  .swap{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+  .swap li{background:var(--paper);border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;font-size:15px}
+  .fixes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  @media (max-width:600px){.fixes{grid-template-columns:1fr}}
+  .fixbtn{border:1.5px solid var(--line);background:var(--paper);border-radius:12px;padding:10px 12px;text-align:left;font-size:14.5px;transition:.2s}
+  .fixbtn:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .fixbtn b{display:block}
+  .order{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:14px}
+  .order button{border:1.5px solid var(--line);background:var(--paper);border-radius:999px;padding:3px 12px;font-weight:700;transition:.2s}
+  .order button:hover{border-color:var(--accent);color:var(--accent);transform:scale(1.06)}
+  .order i{color:var(--dim);font-style:normal}
+  .unlock{display:none}
+  .unlock.show{display:flex;animation:popIn .5s cubic-bezier(.3,1.6,.5,1)}
+</style>
+</head>
+<body data-page="step2">
+<main class="wrap">
+  <div class="hero reveal">
+    <span class="eyebrow">2단계 · 효과 얹기</span>
+    <h1>색과 글씨는 그대로, <em>움직임만</em> 하나씩 더해요</h1>
+    <p class="lead">1단계에서 만든 작품에 효과를 하나씩 얹어 보세요. <b>3개</b>만 해도 3단계로 갈 수 있어요. 카드를 누르면 복사할 문장이 나와요.</p>
+    <div class="order" style="margin-top:14px"><span class="note">처음이라면 이 순서로 →</span>
+      <button data-open="02">타이핑</button><i>→</i><button data-open="06">형광펜</button><i>→</i><button data-open="09">숫자</button><i>→</i><button data-open="18">닦아내기</button><i>→</i><button data-open="21">터지기</button>
+    </div>
+  </div>
+
+  <div class="meter">
+    <div class="meter-in">
+      <div class="pips" id="pips"><i>1</i><i>2</i><i>3</i></div>
+      <div class="mine" id="mine"></div>
+      <a class="btn accent small unlock" id="unlock" href="step3.html">3단계 열렸어요 →</a>
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="filters" id="filters">
+    <span class="note">골라 보기</span>
+    <button class="chip" type="button" data-f="i">🟠 시선 끌기</button>
+    <button class="chip" type="button" data-f="b">🔵 내용 보여 주기</button>
+    <button class="chip" type="button" data-f="o">🟢 마무리</button>
+    <button class="chip" type="button" data-f="star">⭐ 처음이라면</button>
+    <button class="chip" type="button" data-f="fit">💛 내 기획과 어울리는 것만</button>
+  </div>
+  <div class="grid-fx" id="grid"></div>
+
+  <section class="block">
+    <div class="sec-head"><span class="no">도움</span><h2>이럴 땐 한 칸만 바꿔요</h2><p>누르면 복사돼요. 같은 채팅에 붙여넣으세요.</p></div>
+    <div class="fixes" id="fixes"></div>
+  </section>
+
+  <div class="next"><a class="btn ghost" href="step1.html">← 1단계</a><a class="btn accent" href="step3.html">3단계 내 작품 →</a></div>
+</main>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const C = ML_CONTENT;
+  const plan = ML.get('plan', {});
+  const ind = C.INDUSTRIES.find(i => i.id === plan.industry);
+  const mood = C.MOODS.find(m => m.id === plan.mood);
+  let applied = ML.get('applied', []);
+  let tab = 'all', filter = null;
+  const ROLE = {i:'🟠 시선 끌기', b:'🔵 내용 보여 주기', o:'🟢 마무리'};
+  const fits = e => !mood || e.moods === 'all' || e.moods.includes(mood.id);
+
+  /* 상단 진행 */
+  function paintMeter(){
+    document.querySelectorAll('#pips i').forEach((p, k) => { p.classList.toggle('on', k < applied.length); p.textContent = k < applied.length ? '✓' : k + 1; });
+    const names = applied.map(n => (C.EFFECTS.find(e => e.n === n) || {}).name).filter(Boolean);
+    document.getElementById('mine').innerHTML = (ind || mood
+      ? `내 기획: <b>${ind ? ind.label : '업종 미선택'}</b> · <b>${mood ? mood.label : '분위기 미선택'}</b> · `
+      : `<a href="step1.html">1단계에서 업종·분위기를 고르면</a> 어울리는 효과를 골라 드려요 · `) +
+      (names.length ? `넣은 효과 ${names.length}개: <b>${names.join(', ')}</b>` : '아직 넣은 효과가 없어요');
+    document.getElementById('unlock').classList.toggle('show', applied.length >= 3);
+  }
+
+  /* 탭 */
+  const tabs = document.getElementById('tabs');
+  tabs.innerHTML = [{id:'all',label:`전체 ${C.EFFECTS.length}`}].concat(C.CATS).map(t => `<button class="tab" role="tab" type="button" data-t="${t.id}">${t.label}</button>`).join('');
+  tabs.addEventListener('click', e => { const b = e.target.closest('.tab'); if(!b) return; tab = b.dataset.t; render(); });
+  document.getElementById('filters').addEventListener('click', e => {
+    const b = e.target.closest('.chip'); if(!b) return;
+    filter = filter === b.dataset.f ? null : b.dataset.f; render();
+  });
+
+  /* 카드 */
+  function render(){
+    tabs.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.t === tab));
+    document.querySelectorAll('#filters .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === filter));
+    let list = C.EFFECTS.filter(e => tab === 'all' || e.cat === tab);
+    if(filter === 'star') list = list.filter(e => e.star);
+    else if(filter === 'fit') list = list.filter(fits);
+    else if(filter) list = list.filter(e => e.roles.includes(filter));
+    if(mood) list = list.slice().sort((a, b) => fits(b) - fits(a));
+    const grid = document.getElementById('grid');
+    grid.innerHTML = list.length ? list.map(e => `
+      <button class="card click fx ${mood && !fits(e) ? 'dim' : ''} ${applied.includes(e.n) ? 'applied' : ''}" type="button" data-n="${e.n}" data-hoverplay>
+        <div class="media">${fxFrame(e.n, e.name)}</div>
+        <div class="top">
+          ${e.star ? '<span class="badge star">⭐ 추천</span>' : ''}
+          ${mood && fits(e) ? '<span class="badge ok">💛 내 기획과 어울려요</span>' : ''}
+          <span class="badge">${'★'.repeat(e.level)}${'☆'.repeat(2 - e.level)}</span>
+        </div>
+        <h3>${e.name} <small>${e.n}</small></h3>
+        <p>${e.line}</p>
+        <span class="note">${[...e.roles].map(r => ROLE[r]).join(' · ')}</span>
+        <span class="open">요청문 펼치기 ↗</span>
+      </button>`).join('') : '<p class="note">조건에 맞는 효과가 없어요. 골라 보기를 해제해 보세요.</p>';
+    hookVideos(grid);
+    grid.querySelectorAll('.fx').forEach((c, k) => { c.style.animation = `aIn .45s ${k * .03}s both cubic-bezier(.2,.9,.3,1)`; });
+  }
+  const st = document.createElement('style'); st.textContent = '@keyframes aIn{from{opacity:0;transform:translateY(14px)}}'; document.head.appendChild(st);
+
+  /* 팝업 */
+  function promptFor(e){
+    const rule = C.FIT_RULE.replace('{업종}', ind ? ind.label : '내 업종').replace('{분위기}', mood ? mood.label : '내 분위기');
+    return e.prompt + '\n' + rule;
+  }
+  function open(n){
+    const e = C.EFFECTS.find(x => x.n === n); if(!e) return;
+    const done = applied.includes(n);
+    openModal(`${e.n}. ${e.name}`, `
+      <div class="media">${fxFrame(e.n, e.name, true)}</div>
+      <div class="row" style="justify-content:space-between;margin-top:-6px"><span class="note">VLAB으로 만든 코드 예시예요. 계속 반복돼요.</span><a class="btn small ghost" href="examples/fx.html?n=${e.n}" target="_blank" rel="noopener">크게 보기 ↗</a></div>
+      <div class="tip"><b>이런 움직임이에요</b> — ${e.line}</div>
+      ${copyBox('내 작품에 더하기 · 같은 채팅에 붙여넣기', promptFor(e))}
+      <div><b>업종별로 이렇게 바꿔 써요</b><p class="note" style="margin:2px 0 8px">움직임은 같고, 그림·소품만 내 업종 것으로.</p>
+        <ul class="swap">${e.swap.map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>
+      <div class="row" style="justify-content:space-between">
+        <span class="note">작품에 들어갔으면 눌러 주세요</span>
+        <button class="btn ${done ? 'ghost' : 'ok'}" type="button" id="applyBtn">${done ? '적용 취소' : '내 작품에 적용 완료 ✓'}</button>
+      </div>`, body => {
+        body.querySelector('#applyBtn').addEventListener('click', () => {
+          const was = applied.length;
+          applied = done ? applied.filter(x => x !== n) : applied.concat(n);
+          ML.set('applied', applied); closeModal(); render(); paintMeter();
+          if(!done){
+            if(applied.length >= 3 && was < 3){ ML.markDone('step2'); confetti(true); setTimeout(() => openModal('효과 3개 완료! 🎉', '<p>이제 연습한 효과로 <b>내 작품</b>을 만들 차례예요. 더 연습하고 싶으면 계속 얹어도 좋아요.</p><div class="row"><a class="btn accent" href="step3.html">3단계로 가기 →</a><button class="btn ghost" type="button" onclick="closeModal()">더 연습할래요</button></div>'), 500); }
+            else { confetti(); toast(`${e.name} 완료! (${applied.length}개)`); }
+          }
+        });
+      });
+  }
+  document.getElementById('grid').addEventListener('click', e => { const c = e.target.closest('.fx'); if(c) open(c.dataset.n); });
+  document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => open(b.dataset.open)));
+
+  /* 이럴 땐 */
+  const fx = document.getElementById('fixes');
+  fx.innerHTML = C.FIXES.map((f, k) => `<button class="fixbtn" type="button" data-k="${k}"><b>${f.when}</b><span class="note">${esc(f.say)}</span></button>`).join('');
+  fx.addEventListener('click', e => { const b = e.target.closest('.fixbtn'); if(b) copyText(C.FIXES[b.dataset.k].say); });
+
+  render(); paintMeter();
+});
+</script>
+</body>
+</html>

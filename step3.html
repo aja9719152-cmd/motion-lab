@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3단계 내 작품 · 모션 실습실</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+<script src="assets/js/content.js"></script>
+<script src="assets/js/common.js"></script>
+<style>
+  .branch{display:flex;flex-direction:column;gap:10px;align-items:stretch}
+  .branch .media{max-height:340px;aspect-ratio:auto;height:300px}
+  .branch .media video{object-fit:contain;background:#111}
+  .branch h3{font-size:21px;display:flex;gap:8px;align-items:center}
+  .branch h3 span{font-family:var(--f-display);color:var(--bg);background:var(--accent);border-radius:8px;padding:0 8px;font-size:16px}
+  .branch[aria-pressed="true"]{border:2.5px solid var(--accent);box-shadow:0 0 0 5px var(--accent-soft),var(--shadow)}
+  .branch[aria-pressed="true"] .pick{background:var(--accent);color:#fff}
+  .pick{align-self:flex-start;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700;background:var(--soft);transition:.2s}
+  .stepbox{display:flex;flex-direction:column;gap:14px}
+  .slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  @media (max-width:800px){.slots{grid-template-columns:1fr}}
+  .slot{display:flex;flex-direction:column;gap:8px}
+  .slot .role{font-weight:900;font-size:14px}
+  .slot select{font:inherit;color:inherit;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);width:100%}
+  .slot .media{aspect-ratio:16/9}
+  .sites{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  @media (max-width:800px){.sites{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .site{text-decoration:none;display:flex;flex-direction:column;gap:2px;padding:14px}
+  .site b{font-size:17px}
+  .hidden{display:none!important}
+  textarea{width:100%;min-height:70px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);font:inherit;color:inherit;resize:vertical}
+  .checks{display:flex;flex-direction:column;gap:2px}
+  .exp{display:flex;flex-direction:column}
+  .exp.pick-on{border:2.5px solid var(--accent);box-shadow:0 0 0 5px var(--accent-soft),var(--shadow)}
+  .finish{background:linear-gradient(135deg,var(--accent-soft),var(--paper));border:2px solid var(--accent);border-radius:var(--r);padding:22px;display:flex;flex-direction:column;gap:12px}
+</style>
+</head>
+<body data-page="step3">
+<main class="wrap">
+  <div class="hero reveal">
+    <span class="eyebrow">3단계 · 내 작품</span>
+    <h1>연습한 효과로 <em>15초 내 작품</em>을 완성해요</h1>
+    <p class="lead">기획 카드는 이미 AI가 기억하고 있어요. 갈래를 고르고, 효과 3개를 정하고, 복사 한 번이면 시작이에요.</p>
+  </div>
+
+  <!-- ① 갈래 -->
+  <section class="block">
+    <div class="sec-head"><span class="no">1</span><h2>어떤 갈래로 만들까요?</h2><p>선생님이 직접 만든 예시예요. 마우스를 올리면 재생돼요.</p></div>
+    <div class="grid g3" id="branches"></div>
+  </section>
+
+  <!-- ② 기본 설정 -->
+  <section class="block">
+    <div class="sec-head"><span class="no">2</span><h2>업종 · 분위기 · 화면</h2><p>1단계에서 고른 값이 들어와 있어요. 바꿔도 돼요.</p></div>
+    <div class="card stepbox">
+      <div><p class="note" style="margin-bottom:6px">업종</p><div class="chips" id="indChips"></div></div>
+      <div><p class="note" style="margin-bottom:6px">분위기</p><div class="chips" id="moodChips"></div></div>
+      <div><p class="note" style="margin-bottom:6px">화면</p><div class="chips" id="ratioChips"></div></div>
+      <div><p class="note" style="margin-bottom:6px">글꼴 <span class="note">(1단계에서 넣은 눈누 글꼴이 있으면 그대로 들어와요. 비우면 기획 카드의 글자 느낌대로)</span></p><div id="nnHost"></div></div>
+      <div><p class="note" style="margin-bottom:6px">영상으로 내보내기 <span class="note">(Remotion을 고르면 옮기기 쉬운 코드로 만들어 달라고 요청해요)</span></p><div class="chips" id="expChips"></div></div>
+    </div>
+  </section>
+
+  <!-- ③ 효과 세트 -->
+  <section class="block">
+    <div class="sec-head"><span class="no">3</span><h2>효과 3개 — 시작 · 가운데 · 마무리</h2><p>업종에 맞춰 추천해 두었어요. ✓ 표시는 2단계에서 연습한 효과예요.</p></div>
+    <div class="slots" id="slots"></div>
+    <p class="note" style="margin-top:8px">효과가 많으면 15초 안에 다 못 보여 줘요. <b>3개</b>가 가장 깔끔해요.</p>
+  </section>
+
+  <!-- ④ 이미지 -->
+  <section class="block" id="imgSec">
+    <div class="sec-head"><span class="no">4</span><h2 id="imgTitle">사진 준비하기</h2><p id="imgLead"></p></div>
+    <div class="stepbox">
+      <div class="sites" id="sites"></div>
+      <div class="tip"><b>Pinterest는 분위기 참고용</b>으로만 보세요. 올라온 이미지 대부분은 원작자 허락 없이 영상에 쓸 수 없어요. 마음에 드는 느낌을 찾았다면, 위 사이트에서 비슷한 사진을 찾아 쓰세요.</div>
+      <ol class="do" id="imgSteps"></ol>
+    </div>
+  </section>
+
+  <!-- ⑤ 프롬프트 -->
+  <section class="block">
+    <div class="sec-head"><span class="no" id="noBuild">5</span><h2>복사해서 내 작품 만들기</h2><p>1단계와 <b>같은 채팅</b>에 붙여넣으세요.</p></div>
+    <div class="stepbox">
+      <label><span class="note">더 하고 싶은 말이 있으면 (선택)</span>
+        <textarea id="extra" placeholder="예: 마지막에 전화번호를 크게 / 세로 버전도 같이"></textarea></label>
+      <div id="buildBox"></div>
+      <div class="card" id="toolRow" style="display:flex;flex-direction:column;gap:12px;border-style:dashed">
+        <b style="font-size:18px">📷 사진 넣기 <span class="badge">사진이 준비됐을 때만</span></b>
+        <p class="note">작품이 나온 뒤, 넣을 사진이 있을 때만 하세요. 사진이 없으면 건너뛰어도 돼요.</p>
+        <div class="row"><span class="note">넣을 사진 수</span><div class="chips" id="photoN"></div></div>
+        <div id="photoBox"></div>
+        <ol class="do" style="font-size:15px"><li>위 문장을 같은 채팅에 보내면, AI가 사진 들어갈 자리를 <b>photo1.jpg</b> 같은 이름으로 만들어 줘요</li>
+          <li>AI 미리보기에는 사진이 안 보여요(정상이에요). 새 코드를 복사해서 ↓ 도우미에 붙여넣고 사진을 넣으면 보여요</li></ol>
+        <div class="row"><a class="btn" href="photo-tool.html" target="_blank" rel="noopener">사진 끼우기 도우미 열기 ↗</a></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ⑥ 다듬기 -->
+  <section class="block">
+    <div class="sec-head"><span class="no" id="noFix">6</span><h2>다듬기 — 한 번에 하나씩</h2><p>먼저 아래 「어울림 점검」을 보내고, 필요한 것만 골라 고치세요.</p></div>
+    <div class="stepbox">
+      <div id="fitBox"></div>
+      <div class="fixes grid g2" id="fixes"></div>
+    </div>
+  </section>
+
+  <!-- ⑦ 점검 -->
+  <section class="block">
+    <div class="sec-head"><span class="no" id="noCheck">7</span><h2>완성 점검표</h2><p>선생님이 실제로 광고를 만들며 여러 번 고쳤던 부분이에요. 다 체크하면 완성!</p></div>
+    <div class="card checks" id="checks"></div>
+  </section>
+
+  <!-- ⑧ 녹화·공유 -->
+  <section class="block">
+    <div class="sec-head"><span class="no" id="noRec">8</span><h2>영상으로 내보내고 공유하기</h2><p><b>기본은 화면 녹화</b>예요. Remotion·Qwen TTS는 내 컴퓨터에 설치돼 있을 때만 쓰는 선택 기능이에요. 이런 방법도 있다는 걸 알아 두세요.</p></div>
+    <div class="grid g2" style="margin-bottom:16px">
+      <div class="card exp" id="recCard">
+        <h3 style="font-size:20px">🎥 화면 녹화 <span class="badge">바로 · 설치 없음</span></h3>
+        <ol class="do" style="margin-top:8px">
+          <li>완성 화면을 <b>전체 화면</b>으로 띄워요. (Claude: 결과 화면의 전체 화면 버튼 / Gemini: 캔버스 미리보기 / 도우미: 「전체 화면」)</li>
+          <li><span class="keys">Win</span>+<span class="keys">Shift</span>+<span class="keys">R</span> → 영역을 끌어서 지정 → 녹화 시작 <span class="note">(맥: <span class="keys">⇧</span>+<span class="keys">⌘</span>+<span class="keys">5</span>)</span></li>
+          <li>「다시 보기」로 처음부터 재생 → 끝나면 정지 → 저장</li>
+        </ol>
+      </div>
+      <a class="card click exp" id="rmCard" href="export-remotion.html" style="text-decoration:none">
+        <h3 style="font-size:20px">🎬 Remotion으로 mp4 <span class="badge">선택 · 설치돼 있을 때</span></h3>
+        <p class="note" style="margin-top:8px">코드를 한 장면씩 정확하게 그려서 영상 파일로 만들어요. 끊김·마우스 없이 깨끗하고, 배경음악도 넣을 수 있어요.</p>
+        <p class="note" style="margin-top:6px">🗣️ <b>Qwen TTS</b>가 설치돼 있다면 <b>나레이션 목소리</b>까지 넣을 수 있어요. (선택)</p>
+        <span class="btn small accent" style="margin-top:12px;align-self:flex-start">따라 하기 열기 →</span>
+      </a>
+    </div>
+    <div class="finish">
+      <ol class="do">
+        <li id="padletLi">패들렛에 영상을 올리고 한 줄 후기를 남겨요 <a class="btn small" id="padletBtn" target="_blank" rel="noopener">패들렛 열기 ↗</a></li>
+      </ol>
+      <div class="row"><button class="btn ok" type="button" id="finishBtn">내 작품 완성! 🎉</button><span class="note">세로(쇼츠·릴스)도 필요하면: “같은 내용으로 세로 9:16 버전도 만들어 줘.”</span></div>
+    </div>
+  </section>
+
+  <div class="next"><a class="btn ghost" href="step2.html">← 2단계</a><a class="btn ghost" href="resources.html">자료실 →</a></div>
+</main>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const C = ML_CONTENT;
+  const plan = Object.assign({industry:'', mood:''}, ML.get('plan', {}));
+  const applied = ML.get('applied', []);
+  const s3 = Object.assign({branch:'A', ratio:'wide', slots:null, extra:'', checks:[]}, ML.get('s3', {}));
+  const saveS3 = () => { ML.set('s3', s3); ML.set('plan', plan); };
+  const E = n => C.EFFECTS.find(e => e.n === n);
+
+  /* ① 갈래 */
+  const br = document.getElementById('branches');
+  br.innerHTML = C.BRANCHES.map(b => `
+    <button class="card click branch" type="button" data-b="${b.id}" data-hoverplay>
+      <div class="media"><video data-src="${b.video}" data-label="${b.name}"></video></div>
+      <h3><span>${b.id}</span>${b.title}</h3>
+      <p class="note">${b.when}</p>
+      <p style="font-size:14px">예시: <b>${b.name}</b> — ${b.desc}</p>
+      <span class="pick">이걸로 할래요</span>
+    </button>`).join('');
+  hookVideos(br);
+  br.addEventListener('click', e => { const b = e.target.closest('.branch'); if(!b) return; s3.branch = b.dataset.b; saveS3(); paint(); toast(`${b.dataset.b} 갈래로 정했어요`); });
+
+  /* ② 칩 */
+  const chipRow = (id, list, get, set) => {
+    const el = document.getElementById(id);
+    el.innerHTML = list.map(x => `<button class="chip" type="button" data-v="${x.id}">${x.label}</button>`).join('');
+    el.addEventListener('click', e => { const b = e.target.closest('.chip'); if(!b) return; set(b.dataset.v); saveS3(); paint(); });
+    return () => el.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === get()));
+  };
+  const pInd = chipRow('indChips', C.INDUSTRIES, () => plan.industry, v => { plan.industry = v; s3.slots = null; const i = C.INDUSTRIES.find(x => x.id === v); if(i && !plan.mood) plan.mood = i.mood; });
+  const pMood = chipRow('moodChips', C.MOODS, () => plan.mood, v => plan.mood = v);
+  const pRatio = chipRow('ratioChips', [{id:'wide',label:'가로 16:9 (유튜브·화면)'},{id:'tall',label:'세로 9:16 (쇼츠·릴스)'}], () => s3.ratio, v => s3.ratio = v);
+  if(!s3.export) s3.export = 'rec';
+  const pExp = chipRow('expChips', [{id:'rec',label:'화면 녹화 (빠르게)'},{id:'remotion',label:'Remotion (설치돼 있을 때 · 선택)'}], () => s3.export, v => s3.export = v);
+
+  /* 사진 수 */
+  const pnEl = document.getElementById('photoN');
+  pnEl.innerHTML = [1, 2, 3, 4].map(v => `<button class="chip" type="button" data-v="${v}">${v}장</button>`).join('');
+  pnEl.addEventListener('click', e => { const b = e.target.closest('.chip'); if(!b) return; s3.photoN = +b.dataset.v; saveS3(); renderBuild(); });
+
+  /* 눈누 글꼴 */
+  const visual = ML.get('visual', {});
+  if(s3.noonnu === undefined) s3.noonnu = visual.noonnu || '';
+  document.getElementById('nnHost').innerHTML = noonnuBox('nnBox');
+  const nnTa = document.querySelector('#nnBox .nn-code'), nnState = document.querySelector('#nnBox .nn-state');
+  let nnFam = '';
+  const nnApply = () => {
+    nnFam = applyNoonnu(s3.noonnu);
+    nnState.textContent = nnFam ? `✓ 「${nnFam}」 글꼴을 프롬프트에 넣었어요` : (s3.noonnu ? '@font-face 코드가 아니에요. 「웹폰트로 사용」 코드를 통째로 복사하세요' : '');  };
+  nnTa.value = s3.noonnu;
+  nnTa.addEventListener('input', () => { s3.noonnu = nnTa.value.trim(); nnApply(); saveS3(); renderBuild(); });
+  nnApply();
+
+  /* ③ 슬롯 */
+  const ROLES = [{k:'i', t:'🟠 시작 (0~2초) · 시선 끌기'}, {k:'b', t:'🔵 가운데 (2~12초) · 내용 보여 주기'}, {k:'o', t:'🟢 마무리 (12~15초) · 기억에 남기기'}];
+  function defaultSlots(){
+    const ind = C.INDUSTRIES.find(i => i.id === plan.industry);
+    const set = C.SETS[ind ? ind.group : 'food'];
+    const pick = k => { const mine = applied.find(n => E(n) && E(n).roles.includes(k)); return set[k] || mine; };
+    return {i:pick('i'), b:pick('b'), o:pick('o')};
+  }
+  function renderSlots(){
+    if(!s3.slots) s3.slots = defaultSlots();
+    const el = document.getElementById('slots');
+    el.innerHTML = ROLES.map(r => {
+      const opts = C.EFFECTS.filter(e => e.roles.includes(r.k));
+      const cur = E(s3.slots[r.k]) || opts[0];
+      return `<div class="card slot"><span class="role">${r.t}</span>
+        <select data-k="${r.k}">${opts.map(e => `<option value="${e.n}" ${e.n === cur.n ? 'selected' : ''}>${applied.includes(e.n) ? '✓ ' : ''}${e.n} ${e.name}</option>`).join('')}</select>
+        <div class="media">${fxFrame(cur.n, cur.name)}</div>
+        <span class="note">${cur.line}</span></div>`;
+    }).join('');
+    hookVideos(el);
+  }
+  document.getElementById('slots').addEventListener('change', e => { const s = e.target.closest('select'); if(!s) return; s3.slots[s.dataset.k] = s.value; saveS3(); paint(); });
+
+  /* ④ 이미지 */
+  document.getElementById('sites').innerHTML = C.IMAGE_SITES.map(s => `<a class="card click site" href="${s.url}" target="_blank" rel="noopener"><b>${s.name} ↗</b><span class="note">${s.note}</span></a>`).join('');
+
+  /* ⑤ 프롬프트 */
+  const extra = document.getElementById('extra');
+  extra.value = s3.extra;
+  extra.addEventListener('input', () => { s3.extra = extra.value; saveS3(); renderBuild(); });
+  function renderBuild(){
+    const ind = C.INDUSTRIES.find(i => i.id === plan.industry), mood = C.MOODS.find(m => m.id === plan.mood);
+    const indL = ind ? ind.label : '기획 카드의 업종', moodL = mood ? mood.label : '기획 카드의 분위기';
+    const line = (label, n) => { const e = E(n); return `  · ${label}: ${e.name} — ${e.line}`; };
+    const img = {
+      A: '- 그림: 사진 없이 글자·도형과 코드로 직접 그린 그림만. 기획 카드에 「화면에 보여 줄 것」이 있으면 그것을 단순한 도형과 선으로 그려 주고, 없으면 글자와 도형만으로.',
+      B: '- 그림: 지금은 사진 없이 글자·도형으로 완성해 줘. 사진 자리는 만들지 마. (사진은 나중에 따로 넣을게)',
+      C: '- 그림: 지금은 사진 없이 글자·도형으로 완성해 줘. 사진 자리는 만들지 마. (내 상품 사진은 나중에 따로 넣을게)',
+    }[s3.branch];
+    const text = `위 모션 기획 카드로 내 작품을 만들어 줘. HTML 파일 하나로, 15초짜리 모션그래픽.
+- 화면: ${s3.ratio === 'tall' ? '세로 9:16 (쇼츠·릴스용), 글자는 휴대폰에서도 크게' : '가로 16:9'}
+- 장면: 기획 카드의 15초 장면표대로 (0~2초 / 2~8초 / 8~12초 / 12~15초)
+- 효과는 딱 3개만:
+${line('시작(0~2초)', s3.slots.i)}
+${line('가운데(2~12초)', s3.slots.b)}
+${line('마무리(12~15초)', s3.slots.o)}
+- 업종 맞춤: 효과의 움직이는 방식만 쓰고, 그림·소품·색·말투는 내 업종(${indL})과 분위기(${moodL})에 맞게. 업종과 상관없는 소재(예: 음식점인데 사무실 서류·회의실 그림)는 쓰지 마.
+${img}
+- 글자: 기획 카드의 문구를 정확히 그대로. 강조 단어는 장면마다 하나만.${nnFam ? '\n' + C.FONT_RULE.replace('{code}', s3.noonnu) : ''}
+- 규칙: 한글은 글자 단위로 움직이기 / 반짝임·폭죽 같은 큰 효과는 한 번만 / 끝나면 마지막 화면에서 1.5초 이상 멈춤 / 「다시 보기」 버튼은 오른쪽 아래 구석에 작게 / 보여 주기 전에 글자가 잘리거나 겹치지 않는지 스스로 점검${s3.export === 'remotion' ? '\n' + C.REMOTION_RULE : ''}${s3.extra.trim() ? '\n- 추가 요청: ' + s3.extra.trim() : ''}`;
+    document.getElementById('buildBox').innerHTML = copyBox('내 작품 만들기 · 같은 채팅에 붙여넣기', text);
+    /* 사진 넣기 (사진이 준비됐을 때만) */
+    const pn = s3.photoN || 3, names = Array.from({length:pn}, (_, k) => `photo${k + 1}.jpg`).join(', ');
+    document.querySelectorAll('#photoN .chip').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === pn));
+    document.getElementById('photoBox').innerHTML = copyBox(`사진 ${pn}장 자리 추가하기 · 같은 채팅에`, C.PHOTO_ADD.replace('{n}', pn).replace('{names}', names).replace('{frame}', C.PHOTO_FRAME[s3.branch] || C.PHOTO_FRAME.B));
+    const fit = `지금 작품은 그대로 두고, 화면에서 내 업종(${indL})과 분위기(${moodL})에 어울리지 않는 그림·색·소품을 3개 찾아서 어울리는 것으로 바꿔 줘. 무엇을 바꿨는지 한 줄씩 알려 줘.`;
+    document.getElementById('fitBox').innerHTML = copyBox('어울림 점검 · 먼저 보내기', fit);
+  }
+
+  /* ⑥ 고치기 */
+  const fx = document.getElementById('fixes');
+  fx.innerHTML = C.FIXES.map((f, k) => `<button class="card click" type="button" data-k="${k}" style="padding:12px 14px"><b>${f.when}</b><br><span class="note">${esc(f.say)}</span></button>`).join('');
+  fx.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if(b) copyText(C.FIXES[b.dataset.k].say); });
+
+  /* ⑦ 점검표 */
+  const ck = document.getElementById('checks');
+  ck.innerHTML = C.CHECKLIST.map((t, k) => `<label class="check"><input type="checkbox" data-k="${k}" ${s3.checks.includes(k) ? 'checked' : ''}><span>${t}</span></label>`).join('');
+  ck.addEventListener('change', e => {
+    const k = +e.target.dataset.k;
+    s3.checks = e.target.checked ? s3.checks.concat(k) : s3.checks.filter(x => x !== k); saveS3();
+    if(e.target.checked){ if(s3.checks.length === C.CHECKLIST.length){ confetti(true); toast('점검 끝! 이제 녹화만 하면 돼요'); } else confetti(); }
+  });
+
+  /* ⑧ 완료 */
+  if(C.PADLET){ document.getElementById('padletBtn').href = C.PADLET; } else { document.getElementById('padletLi').classList.add('hidden'); }
+  document.getElementById('finishBtn').addEventListener('click', () => {
+    ML.markDone('step3'); confetti(true); setTimeout(() => confetti(true), 700);
+    openModal('수료를 축하해요! 🎉', `<p style="font-size:18px">기획 → 비주얼 → 모션 → 효과 → 녹화까지, 코드 모션그래픽을 처음부터 끝까지 만들었어요.</p>
+      <div class="tip"><b>다음에 또 만들 때</b> — 새 채팅에 기획 카드를 붙여넣고 “이번 주 소식으로 기억할 한 문장만 바꿔서 다시 만들어 줘.”</div>
+      <a class="btn accent" href="index.html">지도로 돌아가기</a>`);
+  });
+
+  /* 갈래에 따라 보이기 */
+  function paint(){
+    br.querySelectorAll('.branch').forEach(b => b.setAttribute('aria-pressed', b.dataset.b === s3.branch));
+    pInd(); pMood(); pRatio(); pExp(); renderSlots();
+    document.getElementById('recCard').classList.toggle('pick-on', s3.export === 'rec');
+    document.getElementById('rmCard').classList.toggle('pick-on', s3.export === 'remotion');
+    const hasImg = s3.branch !== 'A';
+    document.getElementById('imgSec').classList.toggle('hidden', !hasImg);
+    document.getElementById('toolRow').classList.toggle('hidden', !hasImg);
+    const base = hasImg ? 5 : 4;
+    ['noBuild','noFix','noCheck','noRec'].forEach((id, k) => document.getElementById(id).textContent = base + k);
+    if(s3.branch === 'B'){
+      document.getElementById('imgTitle').textContent = '이미지 가져오기';
+      document.getElementById('imgLead').textContent = '두 곳 중 편한 데서 사진 2~4장을 모아요. 섞어 써도 돼요.';
+      document.getElementById('imgSteps').innerHTML = '<li><b>우리 홈페이지·SNS</b>에 올린 사진: 사진 위에서 마우스 오른쪽 → 「다른 이름으로 이미지 저장」. <span class="note">우리 가게가 찍은 사진만 써요. 다른 가게·블로그 사진은 쓰면 안 돼요.</span></li><li><b>무료 사이트</b>(위 4곳): 기획 카드에 적힌 <b>영어 검색어</b>로 찾으면 더 많이 나와요 (예: camera, studio, coffee, bread)</li><li>사진을 바탕화면에 모아 두세요. 이름은 바꾸지 않아도 돼요. 아래 <b>사진 끼우기 도우미</b>가 알아서 넣어요</li>';
+    } else if(s3.branch === 'C'){
+      document.getElementById('imgTitle').textContent = '내 상품 사진 준비하기';
+      document.getElementById('imgLead').textContent = '휴대폰 사진 2~4장이면 충분해요. 부족한 장면은 무료 사이트에서 채워요.';
+      document.getElementById('imgSteps').innerHTML = '<li>상품이 <b>화면의 절반 이상</b> 차게, 밝은 곳에서 찍은 사진</li><li>사진을 컴퓨터로 옮겨 바탕화면에 모아 두세요 (카카오톡 나에게 보내기 → PC에서 저장)</li><li>사진은 <b>사진 끼우기 도우미</b>에서 넣어요. 어디에도 올라가지 않아요</li>';
+    }
+    renderBuild();
+  }
+  paint();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Remotion 내보내기 · 모션 실습실</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+<script src="assets/js/content.js"></script>
+<script src="assets/js/common.js"></script>
+<style>
+  table{border-collapse:collapse;width:100%;font-size:15px;background:var(--paper);border-radius:14px;overflow:hidden}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1.5px solid var(--line);vertical-align:top}
+  th{font-size:13px;color:var(--sub);background:var(--soft)}
+  tr:last-child td{border-bottom:0}
+  td:first-child{white-space:nowrap}
+  .tblwrap{overflow-x:auto;border:1.5px solid var(--line);border-radius:14px}
+  .stepcard{display:grid;grid-template-columns:52px minmax(0,1fr);gap:14px;align-items:start}
+  .stepcard .num{width:52px;height:52px;border-radius:16px;background:var(--accent);color:#fff;font-family:var(--f-display);font-size:26px;display:flex;align-items:center;justify-content:center;transition:transform .4s cubic-bezier(.3,1.7,.5,1)}
+  .stepcard:hover .num{transform:rotate(-8deg) scale(1.08)}
+  .stepcard.done .num{background:var(--ok)}
+  .stepcard h3{font-size:21px;margin-bottom:6px}
+  .stepcard .body{display:flex;flex-direction:column;gap:10px}
+  .cmd .copy pre{font-family:ui-monospace,Consolas,monospace;font-size:15px}
+  .tick{align-self:flex-start}
+  .folder{font-family:ui-monospace,Consolas,monospace;font-size:14px;background:var(--soft);border-radius:12px;padding:12px 14px;line-height:1.6;white-space:pre}
+  .opts{display:flex;flex-direction:column;gap:10px}
+  .opts > div{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .opts .note{min-width:56px}
+</style>
+</head>
+<body data-page="step3">
+<main class="wrap">
+  <div class="hero reveal">
+    <span class="eyebrow">선택 기능 · 준비된 사람만</span>
+    <h1>Remotion으로 <em>깨끗한 mp4</em> 뽑기</h1>
+    <div class="tip" style="margin-top:14px"><b>꼭 하지 않아도 돼요.</b> Remotion이 <b>이미 설치된 컴퓨터</b>이거나 집에서 설치해 볼 수 있을 때 쓰는 방법이에요. 수업 시간에는 <b>화면 녹화</b>로 충분해요. 이런 방법도 있다는 걸 알아 두세요.</div>
+    <p class="lead">화면 녹화는 빠르지만 끊기거나 마우스가 찍힐 수 있어요. Remotion(리모션)은 코드를 <b>한 장면씩 정확하게</b> 그려서 영상 파일로 만들어요. 배경음악도 넣을 수 있어요.</p>
+  </div>
+
+  <section class="block reveal">
+    <div class="tblwrap"><table>
+      <tr><th></th><th>화면 녹화</th><th>Remotion</th></tr>
+      <tr><td><b>준비</b></td><td>없음</td><td>Node.js 설치 (한 번만, 5분)</td></tr>
+      <tr><td><b>화질</b></td><td>컴퓨터 성능에 따라 끊길 수 있음</td><td>끊김 없이 정확한 30fps, 원하는 크기</td></tr>
+      <tr><td><b>소리</b></td><td>넣기 어려움</td><td>배경음악·효과음 넣기 가능</td></tr>
+      <tr><td><b>추천</b></td><td>수업 시간 안에 빨리 확인할 때</td><td>SNS·광고에 실제로 올릴 완성본</td></tr>
+    </table></div>
+    <div class="tip" style="margin-top:12px"><b>라이선스</b> — Remotion은 개인과 직원 3명 이하 회사는 무료예요. 그보다 큰 회사에서 쓰려면 회사 라이선스가 필요하니 <a href="https://www.remotion.dev/license" target="_blank" rel="noopener">remotion.dev/license ↗</a> 를 확인하세요.</div>
+  </section>
+
+  <section class="block">
+    <div class="sec-head"><span class="no">설정</span><h2>내 작품에 맞게 고르기</h2><p>고르면 아래 3번의 요청문이 바뀌어요. 3단계에서 고른 값이 먼저 들어와 있어요.</p></div>
+    <div class="card opts">
+      <div><span class="note">길이</span><div class="chips" id="optLen"></div></div>
+      <div><span class="note">화면</span><div class="chips" id="optSize"></div></div>
+      <div><span class="note">사진</span><div class="chips" id="optPhoto"></div></div>
+    </div>
+  </section>
+
+  <section class="block" id="steps"></section>
+
+  <section class="block reveal">
+    <div class="sec-head"><span class="no">+</span><h2>Claude Code를 쓰고 있다면</h2><p>내 컴퓨터에서 Claude Code(데스크톱 앱의 Code 탭이나 터미널)를 쓰면, 설치부터 렌더까지 AI가 알아서 해요.</p></div>
+    <div id="codeBox"></div>
+  </section>
+
+  <section class="block reveal">
+    <div class="sec-head"><span class="no">🆘</span><h2>막혔을 때</h2></div>
+    <div class="grid g2">
+      <div class="card"><b>빨간 글씨 오류가 나요</b><p class="note">오류 메시지를 통째로 복사해서 AI에게 “이 오류를 고쳐 줘. 나는 초보야.”와 함께 보내세요.</p></div>
+      <div class="card"><b>‘npx’ 또는 ‘node’를 찾을 수 없대요</b><p class="note">Node.js 설치 후 PowerShell 창을 <b>닫았다가 다시</b> 여세요. 그래도 안 되면 컴퓨터를 다시 시작하세요.</p></div>
+      <div class="card"><b>글꼴이 HTML과 달라요</b><p class="note">“글꼴을 HTML과 같은 Google Fonts 글꼴로 @remotion/google-fonts 로 다시 불러와 줘.”</p></div>
+      <div class="card"><b>움직임이 HTML과 달라요</b><p class="note">“HTML의 장면 시간표와 똑같은 프레임에 움직이게 맞춰 줘. 바뀐 파일만 통째로.”</p></div>
+    </div>
+  </section>
+
+  <div class="next"><a class="btn ghost" href="step3.html">← 3단계로 돌아가기</a><a class="btn ghost" href="resources.html">자료실 →</a></div>
+</main>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const C = ML_CONTENT;
+  const s3 = ML.get('s3', {});
+  const opt = Object.assign({len:15, size: s3.ratio === 'tall' ? 'tall' : 'wide', photo: s3.branch && s3.branch !== 'A' ? 'yes' : 'no'}, ML.get('rmOpt', {}));
+  const done = ML.get('rmDone', []);
+
+  const chip = (id, list, key) => {
+    const el = document.getElementById(id);
+    el.innerHTML = list.map(x => `<button class="chip" type="button" data-v="${x.v}">${x.l}</button>`).join('');
+    el.addEventListener('click', e => { const b = e.target.closest('.chip'); if(!b) return; opt[key] = isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v; ML.set('rmOpt', opt); render(); });
+  };
+  chip('optLen', [{v:6,l:'6초 (1단계 작품)'},{v:15,l:'15초 (3단계 작품)'}], 'len');
+  chip('optSize', [{v:'wide',l:'가로 1920×1080'},{v:'tall',l:'세로 1080×1920'}], 'size');
+  chip('optPhoto', [{v:'no',l:'사진 없음'},{v:'yes',l:'사진 4장 (photo1~4.jpg)'}], 'photo');
+
+  const STEPS = [
+    {t:'Node.js 설치 (한 번만)', h:`<p><a class="btn small" href="https://nodejs.org/ko" target="_blank" rel="noopener">nodejs.org 열기 ↗</a> 에서 <b>LTS</b>(초록 버튼)를 내려받아 설치해요. 설치 화면은 전부 「다음」만 누르면 돼요.</p>
+      <p>설치가 끝나면 <b>PowerShell</b>을 열어요. (시작 버튼 → “powershell” 검색) 아래를 붙여넣고 <span class="keys">Enter</span> — 숫자(예: v22…)가 나오면 성공!</p>
+      <div class="cmd">${copyBox('설치 확인', 'node -v')}</div>`},
+    {t:'영상 프로젝트 만들기', h:`<p>PowerShell에 아래를 붙여넣고 <span class="keys">Enter</span>. 빈 템플릿(Blank)으로 <b>my-motion</b> 폴더가 만들어져요. 1~2분 걸려요.</p>
+      <div class="cmd">${copyBox('프로젝트 만들기', 'npx create-video@latest --yes --blank my-motion')}</div>
+      <p class="note">“Ok to proceed? (y)”가 나오면 <span class="keys">y</span> → <span class="keys">Enter</span>.</p>
+      <p>끝나면 아래 세 줄을 <b>한 줄씩</b> 붙여넣어요. 마지막 줄을 넣으면 브라우저에 <b>Remotion Studio</b>가 열려요.</p>
+      <div class="cmd">${copyBox('① 폴더로 들어가기', 'cd my-motion')}${copyBox('② 필요한 것 설치', 'npm i')}${copyBox('③ 스튜디오 열기', 'npm run dev')}</div>
+      <div class="tip">PowerShell 창은 <b>닫지 마세요.</b> 닫으면 스튜디오도 꺼져요. 다시 열 때는 <code>cd my-motion</code> → <code>npm run dev</code></div>`},
+    {t:'AI에게 Remotion 코드로 바꿔 달라고 하기', h:`<p>작품을 만든 <b>같은 채팅</b>에 붙여넣으세요. AI가 파일 두 개를 줘요.</p><div id="convertBox"></div>`},
+    {t:'코드 붙여넣기', h:`<p>바탕화면(또는 사용자 폴더)의 <b>my-motion</b> 폴더를 열면 이렇게 생겼어요.</p>
+      <p class="note">PowerShell을 연 위치에 생겨요. 보통 <b>C:\Users\내이름\my-motion</b> 이에요.</p>
+      <div class="folder">my-motion/
+├─ public/            ← 사진·음악 파일을 넣는 곳
+└─ src/
+   ├─ Composition.tsx  ← AI가 준 ① 을 통째로 바꿔 넣기
+   └─ Root.tsx         ← AI가 준 ② 를 통째로 바꿔 넣기</div>
+      <ol class="do"><li>파일을 마우스 오른쪽 → <b>연결 프로그램 → 메모장</b></li><li><span class="keys">Ctrl</span>+<span class="keys">A</span> 로 전부 선택 → AI가 준 코드 붙여넣기 → <span class="keys">Ctrl</span>+<span class="keys">S</span> 저장</li><li>AI가 설치 명령(예: npm i @remotion/google-fonts)을 알려 줬다면, PowerShell에서 <span class="keys">Ctrl</span>+<span class="keys">C</span> 로 스튜디오를 잠깐 끄고 → 설치 명령 → 다시 <code>npm run dev</code></li></ol>
+      <div id="photoTip"></div>`},
+    {t:'스튜디오에서 확인하기', h:`<p>브라우저의 Remotion Studio 왼쪽에서 <b>MyComp</b>를 누르고 ▶ 재생. HTML에서 본 것과 똑같이 움직이는지 봐요.</p>
+      <p class="note">다르면 아래 「막혔을 때」의 문장을 AI에게 보내세요. 고친 파일을 다시 붙여넣으면 스튜디오가 바로 바뀌어요.</p>`},
+    {t:'mp4로 렌더하기', h:`<p>스튜디오 오른쪽 위 <b>Render</b> 버튼 → 다시 <b>Render video</b>. 끝나면 <b>my-motion/out</b> 폴더에 mp4가 생겨요.</p>
+      <p class="note">또는 PowerShell 새 창에서(my-motion 폴더 안에서) 아래 명령:</p>
+      <div class="cmd">${copyBox('명령으로 렌더하기', 'npx remotion render MyComp out/my-motion.mp4')}</div>`},
+    {t:'(선택) 배경음악 넣기', h:`<p>무료 음악은 <a href="https://pixabay.com/ko/music/" target="_blank" rel="noopener">Pixabay 음악 ↗</a> 에서 받을 수 있어요(상업 이용 가능). 파일 이름을 <b>bgm.mp3</b>로 바꿔 <b>public</b> 폴더에 넣고 아래를 AI에게 보내세요.</p><div id="audioBox"></div>`},
+    {t:'(선택) 나레이션 목소리 넣기 · Qwen TTS가 있을 때', h:`<p><b>Qwen TTS</b>(내 컴퓨터에서 글을 목소리로 바꿔 주는 프로그램)가 <b>설치돼 있을 때만</b> 해요. 없으면 건너뛰어도 돼요.</p>
+      <ol class="do"><li>AI에게 나레이션 문장을 받아요 ↓</li><li>Qwen TTS에 문장을 넣어 목소리를 만들고 <b>narration.wav</b>로 저장 → <b>public</b> 폴더에</li><li>아래 두 번째 상자를 AI에게 보내 영상에 넣어요</li></ol>
+      <div id="ttsBox"></div><div class="tip">목소리가 문장 끝에서 처지면 문장 끝을 “!”로 바꿔 다시 만들어 보세요. 단어는 바꾸지 않아도 돼요.</div>`},
+  ];
+
+  function render(){
+    const w = opt.size === 'tall' ? '세로 1080×1920 (쇼츠·릴스)' : '가로 1920×1080';
+    const photo = opt.photo === 'yes' ? 'public 폴더의 photo1.jpg~photo4.jpg를 staticFile("photo1.jpg") 처럼 불러오기' : '사진 없음 (글자·도형·코드로 그린 그림만)';
+    const conv = C.REMOTION_CONVERT.replace('{길이}', opt.len).replace('{프레임}', opt.len * 30).replace('{크기}', w).replace('{사진}', photo);
+    document.querySelectorAll('#optLen .chip').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === opt.len));
+    document.querySelectorAll('#optSize .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === opt.size));
+    document.querySelectorAll('#optPhoto .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === opt.photo));
+
+    document.getElementById('steps').innerHTML = `<div class="sec-head"><span class="no">순서</span><h2>따라 하기</h2><p>끝낸 단계는 「했어요」를 눌러 표시하세요. <b>이미 설치돼 있으면 3번부터</b> 하세요. (PowerShell에서 <code>node -v</code> 가 숫자를 보여 주고 Remotion 폴더가 있으면 설치된 거예요.) 7·8번은 원하는 사람만.</p></div>
+      <div style="display:flex;flex-direction:column;gap:14px">` +
+      STEPS.map((s, k) => `<div class="card stepcard ${done.includes(k) ? 'done' : ''}" data-k="${k}"><div class="num">${done.includes(k) ? '✓' : k + 1}</div>
+        <div class="body"><h3>${s.t}</h3>${s.h}<button class="btn small ${done.includes(k) ? 'ghost' : 'ok'} tick" type="button">${done.includes(k) ? '취소' : '했어요 ✓'}</button></div></div>`).join('') + '</div>';
+    document.getElementById('convertBox').innerHTML = copyBox('Remotion 코드로 바꾸기 · 같은 채팅에 붙여넣기', conv);
+    document.getElementById('audioBox').innerHTML = copyBox('배경음악 넣기', C.REMOTION_AUDIO);
+    document.getElementById('ttsBox').innerHTML = copyBox('① 나레이션 문장 받기 · 같은 채팅에', C.TTS_SCRIPT) + copyBox('② 목소리를 영상에 넣기', C.TTS_AUDIO);
+    document.getElementById('photoTip').innerHTML = opt.photo === 'yes' ? '<div class="tip">사진 4장은 이름을 <b>photo1.jpg ~ photo4.jpg</b>로 바꿔서 <b>public</b> 폴더에 넣어요.</div>' : '';
+  }
+  document.getElementById('steps').addEventListener('click', e => {
+    const b = e.target.closest('.tick'); if(!b) return;
+    const k = +b.closest('.stepcard').dataset.k;
+    const i = done.indexOf(k);
+    if(i >= 0) done.splice(i, 1); else done.push(k);
+    ML.set('rmDone', done); render();
+    if(i < 0){ if(k === 5){ confetti(true); toast('mp4 완성! out 폴더를 확인하세요 🎬'); } else confetti(); }
+  });
+  document.getElementById('codeBox').innerHTML = copyBox('Claude Code에 한 줄로', C.REMOTION_CODE);
+  render();
+});
+</script>
+</body>
+</html>

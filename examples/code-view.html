@@ -1,0 +1,1302 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>웃음 힐링 토크쇼 v2</title>
+<style>
+:root { --bg:#fff7ee; --fg:#2e1a3d; --muted:#7a6a85; --card:#ffffff; --accent:#fa6854; --code-bg:#211729; --code-fg:#f4ebf7; }
+@media (prefers-color-scheme: dark) { :root { --bg:#16101b; --fg:#f3ecf6; --muted:#b6a8bf; --card:#221a29; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif; }
+main { max-width:1180px; margin:0 auto; padding:28px 16px 48px; }
+h1 { font-size:26px; margin:0 0 6px; }
+.sub { color:var(--muted); margin:0 0 22px; }
+.layout { display:grid; grid-template-columns:340px 1fr; gap:20px; align-items:start; }
+.card { background:var(--card); border-radius:16px; padding:16px; box-shadow:0 2px 12px rgba(46,26,61,.08); min-width:0; }
+video { width:100%; border-radius:12px; background:#000; display:block; }
+ul { margin:14px 0 0; padding-left:18px; color:var(--muted); font-size:14px; line-height:1.7; }
+code { font-family:Consolas,"D2Coding",monospace; }
+.row { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; }
+button { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:8px 14px; font:inherit; font-weight:700; cursor:pointer; }
+pre { margin:0; background:var(--code-bg); color:var(--code-fg); padding:16px; border-radius:12px; overflow:auto; max-height:78vh; font:13px/1.55 Consolas,"D2Coding",monospace; tab-size:4; }
+@media (max-width:820px) { .layout { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>웃음 힐링 토크쇼 — 15초 홍보영상 v2</h1>
+  <p class="sub">세로 1080×1920 · 15초 · 오른쪽 Python 코드로 만든 영상입니다.</p>
+  <div class="layout">
+    <div class="card">
+      <video src="laugh_healing_15s_v2.mp4" controls playsinline></video>
+      <ul>
+        <li>다시 만들기: <code>python make_laugh.py</code></li>
+        <li>먼저 설치: <code>pip install pillow numpy imageio-ffmpeg</code></li>
+        <li>글꼴: 배민 주아체(BMJUA), Noto Sans KR</li>
+        <li>소리 파일: <code>assets</code> 폴더 (출처는 소스_출처.txt)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="row"><strong>make_laugh.py</strong><button id="copy">코드 복사</button></div>
+      <pre id="code"># -*- coding: utf-8 -*-
+&quot;&quot;&quot;
+웃음 힐링 토크쇼 — 15초 세로 홍보영상 v2 (키네틱 타이포, 1080x1920, 쇼츠/릴스용)
+
+  0.0s  &quot;요즘, 마지막으로&quot; 타자 치듯 → &quot;크게&quot;가 화면을 꽉 채웠다 쾅 박히고 → &quot;웃어본 게&quot; 옆에서 밀려 들어옴
+  1.9s  빛줄기 닦아내기로 앞 문구를 지우고 &quot;언제예요?&quot; 단독 팡 + 반짝, 물음표는 고개 갸웃
+  3.2s  스포트라이트 원형 전환 → 3.6s 벨벳 커튼 열림
+  4.8s  &quot;단 하루, 웃음 충전&quot;(&quot;충전&quot;에 색이 차오름) → 제목 한 글자씩 팡 → 빛이 쓱 지나가며 반짝
+  7.2s  관객 등장 · &quot;크게 웃고,&quot;(&quot;웃고&quot;는 관객과 같이 들썩) &quot;마음은 가볍게&quot;(둥실)
+  9.2s  문구는 풍선처럼 날아가고, 말풍선이 점점 빠르게 터지며 위로 떠올라 화면을 채움
+ 10.8s  빛 번짐 전환 → 제목 한 줄 팡팡팡 → 날짜가 제목 뒤에 포개졌다 갈라져 나옴
+ 13.2s  하단 사선 띠 안에서 &quot;신청은 프로필 링크에서&quot;가 계속 흐름
+글자·말풍선은 배경음악 박자(150BPM, 0.4초)에 맞춰 움직입니다.
+
+소리: Pixabay 무료 음원(직접 파일 주소로 다운로드, API 없음)
+글꼴: 배민 주아체(BMJUA, 설치되어 있음), Noto Sans KR
+필요: pip install pillow numpy imageio-ffmpeg
+실행: python make_laugh.py  → laugh_healing_15s_v2.mp4
+&quot;&quot;&quot;
+import math
+import os
+import random
+import subprocess
+import urllib.request
+import wave
+from functools import lru_cache
+
+import numpy as np
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+
+try:
+    import imageio_ffmpeg
+    FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
+except ImportError:
+    FFMPEG = &quot;ffmpeg&quot;
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ASSETS = os.path.join(HERE, &quot;assets&quot;)
+OUT = os.path.join(HERE, &quot;laugh_healing_15s_v2.mp4&quot;)
+W, H, FPS, DUR, SR = 1080, 1920, 30, 15.0, 44100
+BEAT = 0.4  # 배경음악 150BPM
+
+# ── 색 (밝지만 차분한 크림·코랄·플럼·골드) ────────────────────────
+CREAM = (255, 246, 234)
+IVORY = (255, 244, 226)
+PLUM = (46, 26, 61)
+CORAL = (250, 104, 84)
+GOLD = (245, 186, 72)
+GOLD_D = (176, 110, 30)
+MINT = (122, 205, 182)
+MINT_D = (30, 138, 118)
+LAV = (122, 76, 146)
+ROSE = (255, 172, 152)
+
+# ── 무료 음원 (Pixabay, 직접 파일 주소) ───────────────────────────
+PIX = &quot;https://cdn.pixabay.com/download/audio/&quot;
+ASSET_URLS = {
+    &quot;music.mp3&quot;: PIX + &quot;2026/06/04/audio_97b42994bc.mp3&quot;,         # Happy Ukulele (version 1)
+    &quot;pop_text.mp3&quot;: PIX + &quot;2025/09/09/audio_3023b9bde2.mp3&quot;,      # pop
+    &quot;pop_bubble.mp3&quot;: PIX + &quot;2025/09/18/audio_37de472eec.mp3&quot;,    # bubble pop
+    &quot;curtain.mp3&quot;: PIX + &quot;2022/03/15/audio_f5f927b739.mp3&quot;,       # curtain
+    &quot;whoosh.mp3&quot;: PIX + &quot;2025/07/18/audio_f5a010a2d7.mp3&quot;,        # whoosh cinematic
+    &quot;whoosh_light.mp3&quot;: PIX + &quot;2026/06/05/audio_a55c43f7ed.mp3&quot;,  # minimalist light whoosh
+    &quot;laugh.mp3&quot;: PIX + &quot;2026/09/01/audio_d61cf9bf34.mp3&quot;,         # group laughter &amp; audience chuckle
+    &quot;laugh2.mp3&quot;: PIX + &quot;2022/03/09/audio_cce81eae4a.mp3&quot;,        # people laughter
+    &quot;applause.mp3&quot;: PIX + &quot;2024/08/31/audio_aa510c96aa.mp3&quot;,      # applause &amp; cheer
+    &quot;applause_short.mp3&quot;: PIX + &quot;2026/04/24/audio_adc50d5be0.mp3&quot;,  # applause
+    &quot;sparkle.mp3&quot;: PIX + &quot;2022/07/15/audio_89f13f8631.mp3&quot;,       # twinkle sparkle
+}
+
+
+def download():
+    os.makedirs(ASSETS, exist_ok=True)
+    for name, url in ASSET_URLS.items():
+        path = os.path.join(ASSETS, name)
+        if os.path.exists(path) and os.path.getsize(path) &gt; 3000:
+            continue
+        print(&quot;다운로드:&quot;, name)
+        req = urllib.request.Request(url, headers={
+            &quot;User-Agent&quot;: &quot;Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130 Safari/537.36&quot;,
+            &quot;Referer&quot;: &quot;https://pixabay.com/&quot;})
+        with urllib.request.urlopen(req, timeout=60) as r, open(path, &quot;wb&quot;) as f:
+            f.write(r.read())
+
+
+# ── 글꼴 ─────────────────────────────────────────────────────────
+JUA_FILES = [os.path.join(os.environ.get(&quot;LOCALAPPDATA&quot;, &quot;&quot;), &quot;Microsoft&quot;, &quot;Windows&quot;, &quot;Fonts&quot;, &quot;BMJUA_ttf.ttf&quot;),
+             &quot;C:/Windows/Fonts/BMJUA_ttf.ttf&quot;]
+
+
+@lru_cache(maxsize=None)
+def jua(size):
+    for p in JUA_FILES:
+        if os.path.exists(p):
+            return ImageFont.truetype(p, size)
+    return ImageFont.truetype(&quot;C:/Windows/Fonts/malgunbd.ttf&quot;, size)
+
+
+@lru_cache(maxsize=None)
+def noto(size, weight=700):
+    p = &quot;C:/Windows/Fonts/NotoSansKR-VF.ttf&quot;
+    if not os.path.exists(p):
+        return ImageFont.truetype(&quot;C:/Windows/Fonts/malgunbd.ttf&quot;, size)
+    f = ImageFont.truetype(p, size)
+    f.set_variation_by_axes([weight])
+    return f
+
+
+# ── 이징 ─────────────────────────────────────────────────────────
+def clamp(x, a=0.0, b=1.0):
+    return a if x &lt; a else b if x &gt; b else x
+
+
+def prog(t, start, dur):
+    return clamp((t - start) / dur)
+
+
+def out_cubic(x):
+    return 1 - (1 - x) ** 3
+
+
+def in_out(x):
+    return x * x * (3 - 2 * x)
+
+
+def out_back(x, s=1.70158):
+    x -= 1
+    return 1 + (s + 1) * x ** 3 + s * x ** 2
+
+
+def smoother(x):
+    return x * x * x * (x * (6 * x - 15) + 10)
+
+
+def spring(lt, k=8.0, w=17.0):
+    &quot;&quot;&quot;0→1로 가며 한 번 크게 튕기는 &#x27;팡&#x27; 곡선.&quot;&quot;&quot;
+    return 0.0 if lt &lt;= 0 else 1 - math.exp(-k * lt) * math.cos(w * lt)
+
+
+def smoothstep(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def beat_bump(t, phase):
+    &quot;&quot;&quot;박자마다 톡 튀어 올랐다 내려오는 곡선 (0~1).&quot;&quot;&quot;
+    x = (t - phase) / BEAT
+    fr = x - math.floor(x)
+    return math.sin(math.pi / 2 * fr / 0.22) if fr &lt; 0.22 else (1 - (fr - 0.22) / 0.78) ** 2
+
+
+# ── 화면 좌표 미리 계산 ───────────────────────────────────────────
+YI = np.arange(H)[:, None]
+YF = YI.astype(np.float32)
+XX = np.tile(np.arange(W, dtype=np.float32), (H, 1))
+XS = np.minimum(XX, W - 1 - XX)                         # 가장 가까운 좌우 끝까지 거리 (커튼용)
+RR = np.hypot(XX - W / 2, YF - H / 2)                   # 화면 중심 거리 (원형 전환용)
+DIAG1 = XX + 0.5 * YF                                   # 빛줄기 닦아내기 방향
+D1MAX = float(DIAG1.max())
+BLACK = Image.new(&quot;RGB&quot;, (W, H))
+
+
+# ════════════════════════════════════════════════════════════════
+# 키네틱 글자
+# ════════════════════════════════════════════════════════════════
+def text_sprite(text, fnt, face, extrude=None, depth=0, shadow=None, glow=None, tracking=0):
+    &quot;&quot;&quot;입체(돌출) + 부드러운 그림자/빛번짐이 있는 글자 이미지 (사방 여백 70px).&quot;&quot;&quot;
+    widths = [fnt.getlength(c) + tracking for c in text]
+    tw = sum(widths) - tracking
+    asc, desc = fnt.getmetrics()
+    pad = 70
+    w, h = int(tw + 2 * pad), int(asc + desc + 2 * pad + depth)
+
+    def layer(fill, dx=0, dy=0):
+        im = Image.new(&quot;RGBA&quot;, (w, h), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        if tracking:
+            x = pad + dx
+            for c, cw in zip(text, widths):
+                d.text((x, pad + dy), c, font=fnt, fill=fill)
+                x += cw
+        else:
+            d.text((pad + dx, pad + dy), text, font=fnt, fill=fill)
+        return im
+
+    out = Image.new(&quot;RGBA&quot;, (w, h), (0, 0, 0, 0))
+    if glow:
+        g = layer(glow).filter(ImageFilter.GaussianBlur(26))
+        out = Image.alpha_composite(Image.alpha_composite(out, g), g)
+    if shadow:
+        out = Image.alpha_composite(out, layer(shadow, 0, depth + 18).filter(ImageFilter.GaussianBlur(16)))
+    if extrude and depth:
+        for k in range(depth, 0, -1):
+            out = Image.alpha_composite(out, layer(extrude + (255,), 0, k))
+    return Image.alpha_composite(out, layer(face + (255,)))
+
+
+def draw_burst(d, cx, cy, bw, bh, lt, color, seed):
+    &quot;&quot;&quot;글자가 터질 때 바깥으로 튀는 짧은 빛줄기.&quot;&quot;&quot;
+    p = prog(lt, 0.02, 0.36)
+    if p &lt;= 0 or p &gt;= 1:
+        return
+    rng = random.Random(seed)
+    a = int(255 * (1 - p) ** 1.3)
+    ex, ey = bw / 2 + 26, bh / 2 + 26
+    for k in range(10):
+        ang = k * math.tau / 10 + rng.uniform(-0.18, 0.18)
+        c, s = math.cos(ang), math.sin(ang)
+        r0 = 1.0 + 0.3 * out_cubic(p)
+        x0, y0 = cx + c * ex * r0, cy + s * ey * r0
+        ln = (26 + rng.uniform(0, 24)) * (1 - 0.6 * p)
+        d.line([(x0, y0), (x0 + c * ln, y0 + s * ln)], fill=color + (a,), width=7)
+
+
+def draw_star(d, x, y, R, color, a, rot=0.0):
+    if R &lt; 1 or a &lt;= 0:
+        return
+    pts = []
+    for k in range(8):
+        rr = R if k % 2 == 0 else R * 0.3
+        ang = rot + k * math.pi / 4
+        pts.append((x + rr * math.cos(ang), y + rr * math.sin(ang)))
+    d.polygon(pts, fill=color + (int(a),))
+
+
+class Kin:
+    &quot;&quot;&quot;키네틱 글자 하나: 등장(enter) → 머묾(idle) → 퇴장(exit).
+
+    enter : pop(팡) · punch(화면 가득→쾅) · slide(옆에서 밀려 들어옴) · rise(아래서 떠오름) · emerge(뒤에서 스며 나옴)
+    idle  : breathe(숨 쉬듯) · float(둥실) · bounce(박자에 맞춰 들썩)
+    exit  : swell(부풀며 사라짐) · flyup(풍선처럼 날아감)
+    &quot;&quot;&quot;
+
+    def __init__(self, spr, x, y, t0, enter=&quot;pop&quot;, idle=&quot;breathe&quot;, exit_mode=None, exit_t=None,
+                 tilt=0.0, rest=0.0, burst=None, star=None, seed=0, punch=3.2, move=None,
+                 pivot=(0.0, 0.0), headtilt=None, beat_from=None, sprite_fn=None):
+        self.spr, self.x, self.y, self.t0 = spr, x, y, t0
+        self.enter, self.idle, self.exit_mode, self.exit_t = enter, idle, exit_mode, exit_t
+        self.tilt, self.rest, self.burst, self.star, self.seed = tilt, rest, burst, star, seed
+        self.punch, self.move, self.pivot, self.headtilt = punch, move, pivot, headtilt
+        self.beat_from, self.sprite_fn = beat_from, sprite_fn
+        self.bw, self.bh = spr.width - 140, spr.height - 140
+        self.ph = seed * 0.37
+
+    def pos(self, t):
+        if self.move:
+            ta, tb, y0, y1 = self.move
+            return self.x, y0 + (y1 - y0) * out_back(prog(t, ta, tb - ta), 1.2)
+        return self.x, self.y
+
+    def state(self, t):
+        lt = t - self.t0
+        if lt &lt;= 0:
+            return None
+        sx = sy = alpha = 1.0
+        ang, dx, dy = self.rest, 0.0, 0.0
+        if self.enter == &quot;pop&quot;:
+            s = spring(lt, 10.0, 16.0)
+            wob = math.exp(-6.5 * lt) * math.sin(21 * lt)
+            sx, sy = s * (1 + 0.14 * wob), s * (1 - 0.14 * wob)
+            ang = self.rest + (self.tilt - self.rest) * math.exp(-5 * lt) * math.cos(15 * lt)
+        elif self.enter == &quot;punch&quot;:
+            e = clamp(lt / 0.3)
+            s = self.punch - (self.punch - 1) * out_cubic(e) if e &lt; 1 else \
+                1 + 0.08 * math.exp(-9 * (lt - 0.3)) * math.sin(22 * (lt - 0.3))
+            sx = sy = s
+            alpha = clamp(lt / 0.08)
+            ang = self.tilt * (1 - out_cubic(e))
+            dx = (W / 2 - self.x) * (1 - out_cubic(e))  # 화면 한가운데서 날아와 제자리에 박힘
+            dy = (H / 2 - self.y) * (1 - out_cubic(e))
+        elif self.enter == &quot;slide&quot;:
+            e = prog(lt, 0, 0.42)
+            dx = 700 * (1 - out_back(e, 0.8))
+            sx, sy = 1 + 0.25 * (1 - e) ** 2, 1 - 0.08 * (1 - e) ** 2
+            alpha = clamp(lt / 0.12)
+        elif self.enter == &quot;rise&quot;:
+            e = prog(lt, 0, 0.6)
+            dy = 80 * (1 - out_cubic(e))
+            sx = sy = 0.9 + 0.1 * out_cubic(e)
+            alpha = clamp(lt / 0.3)
+        elif self.enter == &quot;emerge&quot;:
+            alpha = clamp(lt / 0.3)
+            sx = sy = 0.85 + 0.15 * out_cubic(prog(lt, 0, 0.45))
+        # 머묾
+        if self.idle == &quot;breathe&quot;:
+            b = 1 + 0.012 * math.sin(math.tau * lt / 1.6 + self.ph) * clamp((lt - 0.5) / 0.4)
+            sx, sy = sx * b, sy * b
+        elif self.idle == &quot;float&quot;:
+            dy += 10 * math.sin(math.tau * lt / 1.6 + self.ph) * clamp(lt / 0.6)
+        elif self.idle == &quot;bounce&quot; and self.beat_from is not None and t &gt;= self.beat_from:
+            bp = beat_bump(t, 0.0)
+            dy -= 16 * bp
+            sx, sy = sx * (1 - 0.04 * bp), sy * (1 + 0.07 * bp)
+        if self.headtilt:
+            hp = prog(t, self.headtilt[0], 0.55)
+            if 0 &lt; hp &lt; 1:
+                ang += self.headtilt[1] * math.sin(math.pi * hp)
+        # 퇴장
+        if self.exit_mode and t &gt;= self.exit_t:
+            if self.exit_mode == &quot;swell&quot;:
+                e = prog(t, self.exit_t, 0.26)
+                sx, sy = sx * (1 + 0.3 * out_cubic(e)), sy * (1 + 0.3 * out_cubic(e))
+                alpha *= 1 - in_out(e)
+            else:  # flyup: 풍선처럼 위로
+                e = prog(t, self.exit_t, 0.8)
+                dy -= 1100 * e * e + 40 * e
+                dx += 26 * math.sin(e * 6 + self.seed)
+                alpha *= 1 - in_out(clamp((e - 0.35) / 0.65))
+                sx, sy = sx * (1 - 0.12 * e), sy * (1 - 0.12 * e)
+            if e &gt;= 1:
+                return None
+        return sx, sy, ang, dx, dy, alpha
+
+    def draw(self, frame, d, t, mask=None):
+        st = self.state(t)
+        if st is None:
+            return
+        sx, sy, ang, dx, dy, alpha = st
+        if sx &lt; 0.02 or sy &lt; 0.02 or alpha &lt;= 0.01:
+            return
+        x, y = self.pos(t)
+        base = self.sprite_fn(t) if self.sprite_fn else self.spr
+        spr = base
+        if abs(sx - 1) &gt; 0.002 or abs(sy - 1) &gt; 0.002:
+            spr = spr.resize((max(1, int(base.width * sx)), max(1, int(base.height * sy))), Image.BICUBIC)
+        if abs(ang) &gt; 0.15:
+            spr = spr.rotate(ang, Image.BICUBIC, expand=True)
+            a = math.radians(ang)
+            px, py = self.pivot[0] * sx, self.pivot[1] * sy  # 회전 기준점 고정 (물음표는 아래 점 기준)
+            dx += px - (px * math.cos(a) + py * math.sin(a))
+            dy += py - (-px * math.sin(a) + py * math.cos(a))
+        if alpha &lt; 0.999:
+            if spr is base:
+                spr = spr.copy()
+            spr.putalpha(spr.getchannel(&quot;A&quot;).point(lambda v: int(v * alpha)))
+        box = (int(round(x + dx - spr.width / 2)), int(round(y + dy - spr.height / 2)))
+        frame.paste(spr, box, spr)
+        if mask is not None:
+            mask.paste(255, box, spr.getchannel(&quot;A&quot;))
+        lt = t - self.t0
+        cx, cy = x + dx, y + dy
+        if self.burst and lt &lt; 0.6 and self.enter in (&quot;pop&quot;, &quot;punch&quot;):
+            draw_burst(d, cx, cy, self.bw * sx, self.bh * sy, lt - (0.22 if self.enter == &quot;punch&quot; else 0.0),
+                       self.burst, self.seed)
+        if self.star and lt &lt; 0.9 and not (self.exit_mode and t &gt;= self.exit_t):
+            ps = math.sin(math.pi * prog(lt, 0.05, 0.8))
+            rng = random.Random(self.seed + 7)
+            for k in range(2):
+                draw_star(d, cx + (self.bw / 2 + 30) * (1 if k else -1) + rng.uniform(-20, 20),
+                          cy - self.bh / 2 + rng.uniform(-10, 30), 26 * ps, self.star, 255 * ps, lt * 2)
+
+
+class Typewriter:
+    &quot;&quot;&quot;한 글자씩 타자 치듯 나오는 줄 (커서 깜빡임).&quot;&quot;&quot;
+
+    def __init__(self, text, style, cy, t0, cps=0.05, cursor_until=None):
+        fnt = style[&quot;fnt&quot;]
+        self.adv = [fnt.getlength(c) for c in text]
+        self.x0 = W / 2 - sum(self.adv) / 2
+        self.items = []
+        x = self.x0
+        for i, (c, a) in enumerate(zip(text, self.adv)):
+            if not c.isspace():
+                self.items.append((text_sprite(c, **style), x + a / 2, t0 + i * cps))
+            x += a
+        self.cy, self.t0, self.cps, self.n, self.size = cy, t0, cps, len(text), fnt.size
+        self.cursor_until = cursor_until
+
+    def draw(self, frame, d, t, mask=None):
+        for spr, cx, ti in self.items:
+            lt = t - ti
+            if lt &lt;= 0:
+                continue
+            p = clamp(lt / 0.12)
+            s = (0.6 + 0.4 * out_back(p, 1.8)) * (1 + 0.01 * math.sin(math.tau * lt / 1.6) * clamp((lt - 0.5) / 0.4))
+            im = spr.resize((max(1, int(spr.width * s)), max(1, int(spr.height * s))), Image.BICUBIC) \
+                if abs(s - 1) &gt; 0.002 else spr
+            if p &lt; 1:
+                im = im.copy() if im is spr else im
+                im.putalpha(im.getchannel(&quot;A&quot;).point(lambda v: int(v * p)))
+            frame.paste(im, (int(cx - im.width / 2), int(self.cy + (1 - p) * 14 - im.height / 2)), im)
+        if self.cursor_until and self.t0 - 0.25 &lt; t &lt; self.cursor_until:
+            k = int(clamp((t - self.t0) / self.cps + 1, 0, self.n))
+            if t &lt;= self.t0 + self.n * self.cps or int(t * 5) % 2 == 0:
+                cx = self.x0 + sum(self.adv[:k]) + 10
+                d.rounded_rectangle([cx, self.cy - self.size * 0.42, cx + 8, self.cy + self.size * 0.36],
+                                    radius=4, fill=CORAL + (255,))
+
+
+def line_x(sprs, gap):
+    &quot;&quot;&quot;한 줄 가운데 정렬 — 단어가 커지며 튀어도 서로 부딪히지 않게 간격 포함.&quot;&quot;&quot;
+    widths = [s.width - 140 for s in sprs]
+    x = W / 2 - (sum(widths) + gap * (len(sprs) - 1)) / 2
+    out = []
+    for wd in widths:
+        out.append(x + wd / 2)
+        x += wd + gap
+    return out
+
+
+def pop_chars(text, style, cy, t0, stagger, tracking=10, tilt=8, **kw):
+    &quot;&quot;&quot;한 글자씩 &#x27;팡팡팡&#x27;.&quot;&quot;&quot;
+    fnt = style[&quot;fnt&quot;]
+    adv = [fnt.getlength(c) + (0 if c.isspace() else tracking) for c in text]
+    x = W / 2 - (sum(adv) - tracking) / 2
+    items = []
+    for i, (c, a) in enumerate(zip(text, adv)):
+        if not c.isspace():
+            items.append(Kin(text_sprite(c, **style), x + fnt.getlength(c) / 2, cy, t0 + i * stagger,
+                             tilt=tilt * (1 if i % 2 else -1), seed=int(cy) + i, **kw))
+        x += a
+    return items
+
+
+def make_fill(dim, full, t0, dur, fnt):
+    &quot;&quot;&quot;&#x27;충전&#x27; — 아래에서 위로 색이 차오르는 글자.&quot;&quot;&quot;
+    asc, desc = fnt.getmetrics()
+
+    def fn(t):
+        lv = in_out(prog(t, t0, dur))
+        if lv &lt;= 0:
+            return dim
+        if lv &gt;= 1:
+            return full
+        out = dim.copy()
+        cut = int(70 + (asc + desc) * (1 - lv))
+        out.alpha_composite(full.crop((0, cut, full.width, full.height)), dest=(0, cut))
+        return out
+    return fn
+
+
+def apply_shine(frame, mask, p, bbox):
+    &quot;&quot;&quot;글자 위로 빛이 사선으로 쓱 지나가는 반짝임.&quot;&quot;&quot;
+    x0, y0, x1, y1 = bbox
+    m = np.asarray(mask.crop(bbox), np.float32) / 255
+    xs = np.arange(x0, x1, dtype=np.float32)[None, :]
+    ys = np.arange(y0, y1, dtype=np.float32)[:, None]
+    a0, a1 = x0 + 0.6 * y0 - 200, x1 + 0.6 * y1 + 200
+    band = np.exp(-((xs + 0.6 * ys - (a0 + (a1 - a0) * in_out(p))) / 60) ** 2)
+    reg = np.asarray(frame.crop(bbox), np.float32)
+    reg = reg + (255 - reg) * (m * band * 0.85)[..., None]
+    frame.paste(Image.fromarray(reg.astype(np.uint8)), (x0, y0))
+
+
+# ════════════════════════════════════════════════════════════════
+# 사람(관객) &amp; 말풍선
+# ════════════════════════════════════════════════════════════════
+def person_sprite(s, color, rim, hair):
+    w, h = int(440 * s), int(700 * s)
+    m = Image.new(&quot;L&quot;, (w, h), 0)
+    d = ImageDraw.Draw(m)
+    cx, hc, hw, hh = w / 2, 170 * s, 76 * s, 88 * s
+    d.ellipse([cx - hw, hc - hh, cx + hw, hc + hh], fill=255)
+    d.rounded_rectangle([cx - 40 * s, hc + 40 * s, cx + 40 * s, hc + 150 * s], radius=int(20 * s), fill=255)
+    d.rounded_rectangle([cx - 200 * s, hc + 128 * s, cx + 200 * s, h + 300], radius=int(130 * s), fill=255)
+    top = hc - hh
+    if hair == &quot;bun&quot;:
+        d.ellipse([cx - 42 * s, hc - hh - 50 * s, cx + 42 * s, hc - hh + 26 * s], fill=255)
+        top = hc - hh - 50 * s
+    elif hair == &quot;pony&quot;:
+        d.ellipse([cx + 34 * s, hc - 24 * s, cx + 108 * s, hc + 118 * s], fill=255)
+    elif hair == &quot;bob&quot;:
+        d.rounded_rectangle([cx - hw - 16 * s, hc - hh + 8 * s, cx + hw + 16 * s, hc + 74 * s],
+                            radius=int(60 * s), fill=255)
+    elif hair == &quot;curly&quot;:
+        for ang in range(0, 360, 36):
+            rx = cx + (hw + 2 * s) * math.cos(math.radians(ang))
+            ry = hc - 8 * s + hh * 0.95 * math.sin(math.radians(ang))
+            d.ellipse([rx - 27 * s, ry - 27 * s, rx + 27 * s, ry + 27 * s], fill=255)
+        top = hc - hh - 20 * s
+    m = m.filter(ImageFilter.GaussianBlur(1.0))
+    spr = Image.new(&quot;RGBA&quot;, (w, h), color + (255,))
+    spr.putalpha(m)
+    if rim:  # 무대 조명이 머리·어깨 윗선에 닿는 테두리 빛
+        edge = ImageChops.subtract(m, ImageChops.offset(m, int(4 * s), int(9 * s))).filter(ImageFilter.GaussianBlur(1.5))
+        rl = Image.new(&quot;RGBA&quot;, (w, h), rim + (255,))
+        rl.putalpha(edge)
+        spr = Image.alpha_composite(spr, rl)
+    return spr, hc, hc - top
+
+
+class Person:
+    def __init__(self, x, y, s, color, rim, hair, phase, enter_t, laugh_t, amp=8.0):
+        self.spr, self.hc, self.htop = person_sprite(s, color, rim, hair)
+        self.x, self.y, self.phase = x, y, phase
+        self.enter_t, self.laugh_t, self.amp = enter_t, laugh_t, amp
+        self.spikes = []
+
+    def state(self, t):
+        rise = (1 - out_cubic(prog(t, self.enter_t, 0.6))) * 760
+        a = 2.0 if t &lt; self.laugh_t else self.amp
+        hop = sum(math.sin(math.pi * (t - s) / 0.32) for s in self.spikes if 0 &lt;= t - s &lt; 0.32)  # 말풍선 터질 때 펄쩍
+        ang = a / 34 * 3.0 * math.sin(math.pi * (t - self.phase) / BEAT) + 2.5 * hop
+        return rise - a * beat_bump(t, self.phase) - 30 * hop, ang
+
+    def draw(self, frame, t):
+        if t &lt; self.enter_t:
+            return
+        dy, ang = self.state(t)
+        spr = self.spr
+        if abs(ang) &gt; 0.05:
+            spr = spr.rotate(ang, Image.BICUBIC, center=(spr.width / 2, spr.height))
+        frame.paste(spr, (int(self.x - spr.width / 2), int(self.y + dy - self.hc)), spr)
+
+    def head_top(self, t):
+        dy, ang = self.state(t)
+        arm = self.spr.height - self.hc
+        return self.x - arm * math.sin(math.radians(ang)), self.y + dy - self.htop
+
+
+def bubble_sprite(text, color, flip=False, outline=None, scale=1.0):
+    f = jua(int(64 * scale))
+    bw, bh, tail, pad = int(f.getlength(text) + 84 * scale), int(112 * scale), int(34 * scale), 36
+    size = (bw + 2 * pad, bh + tail + 2 * pad)
+
+    def shape(d, oy, fill, width=0, line=None):
+        if flip:
+            tl, tr, tip = pad + bw * 0.52, pad + bw * 0.70, pad + bw * 0.74
+        else:
+            tl, tr, tip = pad + bw * 0.30, pad + bw * 0.48, pad + bw * 0.26
+        d.rounded_rectangle([pad, pad + oy, pad + bw, pad + bh + oy], radius=bh // 2, fill=fill,
+                            outline=line, width=width)
+        d.polygon([(tl, pad + bh - 8 + oy), (tr, pad + bh - 8 + oy), (tip, pad + bh + tail + oy)], fill=fill)
+        return tip
+
+    sh = Image.new(&quot;RGBA&quot;, size, (0, 0, 0, 0))
+    shape(ImageDraw.Draw(sh), 12, (40, 12, 30, 105))
+    img = sh.filter(ImageFilter.GaussianBlur(9))
+    body = Image.new(&quot;RGBA&quot;, size, (0, 0, 0, 0))
+    tip = shape(ImageDraw.Draw(body), 0, (255, 255, 255, 255), 3 if outline else 0, (outline + (255,)) if outline else None)
+    img = Image.alpha_composite(img, body)
+    ImageDraw.Draw(img).text((pad + bw / 2, pad + bh / 2 + 3), text, font=f, fill=color + (255,), anchor=&quot;mm&quot;)
+    return img, (tip, pad + bh + tail)
+
+
+class Bubble:
+    &quot;&quot;&quot;머리 위로 꼬리부터 &#x27;팡&#x27; 터지고, 잠시 뒤 떠오르며 사라지는 말풍선.&quot;&quot;&quot;
+
+    def __init__(self, text, color, person, t0, flip=False, scale=1.0):
+        self.spr, self.tip = bubble_sprite(text, color, flip, None, scale)
+        self.person, self.t0, self.seed = person, t0, int(t0 * 100)
+        person.spikes.append(t0)
+
+    def draw(self, frame, t):
+        lt = t - self.t0
+        if lt &lt;= 0 or lt &gt;= 1.9:
+            return
+        s = spring(lt, 9.0, 19.0)
+        wob = math.exp(-6 * lt) * math.sin(24 * lt)
+        sx, sy = s * (1 + 0.2 * wob), s * (1 - 0.2 * wob)
+        if sx &lt; 0.03 or sy &lt; 0.03:
+            return
+        spr = self.spr.resize((max(1, int(self.spr.width * sx)), max(1, int(self.spr.height * sy))), Image.BICUBIC)
+        fade = 1 - in_out(prog(lt, 1.4, 0.5))
+        if fade &lt; 0.999:
+            spr.putalpha(spr.getchannel(&quot;A&quot;).point(lambda v: int(v * fade)))
+        r = max(0.0, lt - 0.4)
+        rise = 80 * r + 180 * r * r
+        sway = 14 * math.sin(r * 4 + self.seed) * min(1.0, r * 2)
+        hx, hy = self.person.head_top(t)
+        frame.paste(spr, (int(hx + sway - self.tip[0] * sx), int(hy - 16 - rise - self.tip[1] * sy)), spr)
+
+
+# ════════════════════════════════════════════════════════════════
+# 크림 배경 (부드럽게 움직이는 그라디언트)
+# ════════════════════════════════════════════════════════════════
+def blob(r, color, alpha):
+    yy, xx = np.mgrid[0:2 * r, 0:2 * r].astype(np.float32)
+    a = np.clip(1 - np.hypot(xx - r, yy - r) / r, 0, 1) ** 1.7 * alpha
+    arr = np.zeros((2 * r, 2 * r, 4), np.uint8)
+    arr[..., :3] = color
+    arr[..., 3] = (a * 255).astype(np.uint8)
+    return Image.fromarray(arr, &quot;RGBA&quot;)
+
+
+def build_cream():
+    base = Image.new(&quot;RGB&quot;, (W, H), CREAM)
+    blobs = [(blob(640, (255, 190, 164), 0.85), 880, 340, 70, 50, 0.21, 0.0),
+             (blob(680, (255, 220, 150), 0.80), 150, 1250, 80, 60, 0.17, 1.3),
+             (blob(560, (255, 168, 156), 0.62), 950, 1720, 60, 70, 0.19, 2.1),
+             (blob(500, (186, 230, 210), 0.62), 80, 360, 50, 40, 0.24, 0.7)]
+    return base, blobs
+
+
+def cream_bg(t):
+    f = CREAM_BASE.copy()
+    for spr, x, y, ax, ay, fr, ph in CREAM_BLOBS:
+        cx = x + ax * math.sin(t * fr * math.tau + ph)
+        cy = y + ay * math.cos(t * fr * math.tau * 0.8 + ph)
+        f.paste(spr, (int(cx - spr.width / 2), int(cy - spr.height / 2)), spr)
+    return f
+
+
+# ════════════════════════════════════════════════════════════════
+# 극장 (무대 · 벨벳 커튼 · 상단 장식막 · 조명)
+# ════════════════════════════════════════════════════════════════
+HEM = 1572            # 커튼 밑단 높이
+CLOSED, OPENED = 552.0, 165.0
+NU = 1024
+VEL_SH = np.array([46, 5, 15], np.float32)
+VEL_MID = np.array([150, 22, 44], np.float32)
+VEL_HI = np.array([238, 94, 110], np.float32)
+
+
+def build_curtain():
+    &quot;&quot;&quot;벨벳 주름 텍스처 (펼친 상태 / 접힌 상태 두 가지).&quot;&quot;&quot;
+    rng = np.random.default_rng(3)
+    u = np.linspace(0, 1, NU)
+    uw = u + 0.012 * np.sin(2 * np.pi * 3.3 * u + 0.7) + 0.008 * np.sin(2 * np.pi * 7.7 * u)
+    ph = 2 * np.pi * 7 * uw
+    p = 0.5 + 0.5 * np.cos(ph)
+    spec = np.clip(np.cos(ph - 0.55), 0, 1) ** 14
+    nap = 1 + 0.07 * np.convolve(rng.standard_normal(NU), np.ones(3) / 3, &quot;same&quot;)
+    edge = 1 - 0.5 * smoothstep(0.93, 1.0, u)
+    outer = 0.7 + 0.3 * smoothstep(0.0, 0.06, u)
+    yb = HEM + 9 * np.cos(ph)
+    V = np.clip((YF - 200) / 280, 0, 1) * 0.45 + 0.55
+    V = V * (1 - 0.2 * smoothstep(HEM - 260, HEM, YF))
+    trim = (YF &gt; yb[None, :] - 20) &amp; (YF &lt;= yb[None, :])
+    gold = np.array([226, 168, 70], np.float32) * (0.5 + 0.65 * p)[None, :, None]
+    texs = []
+    for con in (0.55, 0.85):
+        shade = ((1 - con) + con * p ** 0.9) * nap * edge * outer
+        col = VEL_SH + (VEL_MID - VEL_SH) * (shade[None, :] * V)[..., None] \
+            + (VEL_HI - VEL_MID) * ((spec * edge)[None, :] * V)[..., None] * (0.55 + 0.45 * con)
+        col = np.where(trim[..., None], gold, col)
+        texs.append(np.clip(col, 0, 255).astype(np.uint8))
+    return texs[0], texs[1], yb.astype(np.float32)
+
+
+def simulate_curtain():
+    &quot;&quot;&quot;커튼 윗단은 레일을 따라, 밑단은 스프링처럼 늦게 따라오다 살짝 출렁.&quot;&quot;&quot;
+    dt = 1 / 600
+    ts = np.arange(0, DUR + 0.01, dt)
+    base = CLOSED - (CLOSED - OPENED) * np.array([smoother(clamp((t - 3.6) / 1.15)) for t in ts])
+    xb = np.empty_like(base)
+    x, v = base[0], 0.0
+    for i in range(len(ts)):
+        v += (60 * (base[i] - x) - 9 * v) * dt
+        x += v * dt
+        xb[i] = x
+    moving = np.where(np.abs(xb - base) &gt; 0.4)[0]
+    settle = ts[moving[-1]] + 0.05 if len(moving) else 4.8
+    return ts, base, xb, max(settle, 4.8)
+
+
+FRAC = (np.clip((np.arange(H) - 200) / (HEM - 200), 0, 1) ** 1.5).astype(np.float32)
+
+
+def curtain_rgba(t):
+    b = np.interp(t, SIM_T, SIM_BASE)
+    bt = np.interp(t, SIM_T, SIM_BOT)
+    xe = np.maximum(b + (bt - b) * FRAC, 2.0)[:, None]
+    U = XS / xe
+    iu = np.minimum((U * (NU - 1)).astype(np.int32), NU - 1)
+    a = np.clip(xe - XS, 0, 1) * np.clip(YB[iu] - YF, 0, 1)
+    g = np.clip(1 - xe / CLOSED, 0, 1)[..., None]
+    A = TEX_FLAT[YI, iu].astype(np.float32)
+    C = (A + (TEX_GATH[YI, iu].astype(np.float32) - A) * g) * LIGHT3
+    out = np.empty((H, W, 4), np.uint8)
+    out[..., :3] = np.clip(C, 0, 255)
+    out[..., 3] = (a * 255).astype(np.uint8)
+    return Image.fromarray(out, &quot;RGBA&quot;)
+
+
+_CURT = {}
+
+
+def curtain_layer(t):
+    if t &lt; 3.6:
+        key = &quot;closed&quot;
+    elif t &gt; SETTLE_T:
+        key = &quot;open&quot;
+    else:
+        return curtain_rgba(t)
+    if key not in _CURT:
+        _CURT[key] = curtain_rgba(3.0 if key == &quot;closed&quot; else DUR)
+    return _CURT[key]
+
+
+def build_valance():
+    &quot;&quot;&quot;상단 장식막 (스웨그 + 금색 술).&quot;&quot;&quot;
+    VH = 300
+    ys, xs = np.mgrid[0:VH, 0:W].astype(np.float32)
+    fr = (xs % (W / 4)) / (W / 4)
+    yv = 118 + 106 * np.sin(np.pi * fr) ** 0.9
+    v = np.clip(ys / yv, 0, 1)
+    folds = 0.5 + 0.5 * np.cos(2 * np.pi * 3.2 * v ** 1.15)
+    gather = 0.6 + 0.4 * np.sin(np.pi * fr) ** 0.6
+    shade = (0.45 + 0.55 * folds ** 0.9) * gather
+    spec = np.clip(np.cos(2 * np.pi * 3.2 * v ** 1.15 - 0.5), 0, 1) ** 12 * gather
+    col = VEL_SH + (VEL_MID - VEL_SH) * shade[..., None] * 0.92 + (VEL_HI - VEL_MID) * spec[..., None] * 0.6
+    gold = np.array([222, 166, 68], np.float32)
+    col[ys &lt; 62] = VEL_SH + (VEL_MID - VEL_SH) * 0.5
+    col[(ys &gt;= 58) &amp; (ys &lt; 70)] = gold * 0.9
+    rope = (ys &gt; yv - 10) &amp; (ys &lt;= yv)
+    col[rope] = (gold * (0.7 + 0.3 * np.sin((xs + ys) * 0.7))[..., None])[rope]
+    fringe = (ys &gt; yv) &amp; (ys &lt;= yv + 30)
+    strand = (np.sin(xs * 0.95) &gt; -0.2).astype(np.float32)
+    col[fringe] = (gold * ((0.75 + 0.25 * strand) * (1 - (ys - yv) / 30 * 0.45))[..., None])[fringe]
+    alpha = np.where(ys &lt;= yv, 1.0, 0.0) + np.where(fringe, 0.55 + 0.45 * strand, 0.0)
+    alpha = np.clip(alpha + np.clip(yv + 1 - ys, 0, 1) * (ys &gt; yv - 1), 0, 1)
+    arr = np.dstack([np.clip(col, 0, 255), alpha * 255]).astype(np.uint8)
+    return Image.fromarray(arr, &quot;RGBA&quot;).filter(ImageFilter.GaussianBlur(0.6))
+
+
+def draw_chair(img, cx, fy):
+    lay = Image.new(&quot;RGBA&quot;, (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    for lx in (cx - 118, cx + 118):
+        d.polygon([(lx - 10, fy - 60), (lx + 10, fy - 60), (lx + 5, fy), (lx - 5, fy)], fill=(206, 152, 64, 255))
+    d.rounded_rectangle([cx - 135, fy - 372, cx + 135, fy - 150], radius=72, fill=(234, 220, 201, 255))
+    for bx in (cx - 62, cx, cx + 62):
+        for by in (fy - 305, fy - 235):
+            d.ellipse([bx - 6, by - 6, bx + 6, by + 6], fill=(206, 189, 167, 255))
+    d.rounded_rectangle([cx - 152, fy - 140, cx + 152, fy - 56], radius=26, fill=(218, 201, 180, 255))
+    d.rounded_rectangle([cx - 126, fy - 190, cx + 126, fy - 122], radius=30, fill=(247, 237, 222, 255))
+    for ax in (cx - 145, cx + 145):
+        d.rounded_rectangle([ax - 28, fy - 258, ax + 28, fy - 58], radius=28, fill=(226, 210, 189, 255))
+        d.ellipse([ax - 25, fy - 257, ax + 25, fy - 223], fill=(242, 231, 214, 255))
+    arr = np.asarray(lay).astype(np.float32)
+    shade = np.clip(1.08 - (YF - (fy - 372)) / 372 * 0.3, 0.72, 1.1)
+    arr[..., :3] *= shade[..., None]
+    lay = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), &quot;RGBA&quot;)
+    sh = Image.new(&quot;RGBA&quot;, (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(sh).ellipse([cx - 195, fy - 16, cx + 195, fy + 22], fill=(8, 3, 6, 170))
+    img.alpha_composite(sh.filter(ImageFilter.GaussianBlur(12)))
+    img.alpha_composite(lay)
+
+
+def build_stage():
+    ys = YF
+    top, bot = np.array([76, 30, 68], np.float32), np.array([34, 14, 36], np.float32)
+    img = (top + (bot - top) * np.clip(ys / 1250, 0, 1)[..., None]) * (0.86 + 0.14 * np.cos(2 * np.pi * XX / 96))[..., None]
+    g = np.exp(-(((XX - 540) / 560) ** 2 + ((ys - 1120) / 520) ** 2))[..., None]
+    img = 255 - (255 - img) * (1 - 0.42 * g * np.array([1.0, 0.62, 0.42], np.float32))
+    kf = np.clip((ys - 1240) / 360, 0, 1)[..., None]
+    wood = np.array([70, 36, 30], np.float32) + np.array([62, 42, 22], np.float32) * kf
+    vpy = 160.0
+    scale = (1600 - vpy) / np.maximum(ys - vpy, 1)
+    xf = 540 + (XX - 540) * scale
+    plank = np.abs(((xf + 32) % 64) - 32) &lt; 1.4 * scale
+    pid = np.floor((xf + 32) / 64)
+    var = 0.9 + 0.1 * np.sin(pid * 12.9898) ** 2
+    fl = wood * (np.where(plank, 0.7, 1.0) * var)[..., None]
+    pool = np.exp(-(((XX - 540) / 470) ** 2 + ((ys - 1440) / 120) ** 2))[..., None]
+    fl = 255 - (255 - fl) * (1 - 0.5 * pool * np.array([1.0, 0.8, 0.6], np.float32))
+    floor = ((ys &gt;= 1240) &amp; (ys &lt; 1600))[..., None]
+    img = np.where(floor, fl, img)
+    img = np.where(((ys &gt;= 1236) &amp; (ys &lt; 1242))[..., None], img * 0.55, img)
+    img = np.where(((ys &gt;= 1600) &amp; (ys &lt; 1612))[..., None],
+                   np.array([214, 160, 64], np.float32) * (0.8 + 0.2 * np.sin(XX * 0.05))[..., None], img)
+    apron = np.array([54, 26, 24], np.float32) * (1 - 0.3 * np.clip((ys - 1612) / 90, 0, 1))[..., None]
+    img = np.where(((ys &gt;= 1612) &amp; (ys &lt; 1700))[..., None], apron, img)
+    pit = np.array([20, 9, 18], np.float32) * (1 - 0.6 * np.clip((ys - 1700) / 220, 0, 1))[..., None]
+    img = np.where((ys &gt;= 1700)[..., None], pit, img)
+    stage = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).convert(&quot;RGBA&quot;)
+    d = ImageDraw.Draw(stage)
+    d.arc([540 - 400, 1300 - 400, 540 + 400, 1300 + 400], 180, 360, fill=(150, 104, 40, 255), width=6)
+    d.rectangle([537, 1095, 543, 1470], fill=(28, 24, 32, 255))
+    d.ellipse([500, 1462, 580, 1480], fill=(28, 24, 32, 255))
+    d.rounded_rectangle([526, 1046, 554, 1104], radius=13, fill=(36, 32, 42, 255))
+    d.ellipse([524, 1036, 556, 1074], fill=(178, 176, 186, 255))
+    d.ellipse([530, 1042, 542, 1056], fill=(225, 224, 232, 255))
+    for cx in (300, 780):
+        draw_chair(stage, cx, 1478)
+    d = ImageDraw.Draw(stage)
+    d.rectangle([536, 1350, 544, 1468], fill=(150, 104, 40, 255))
+    d.ellipse([500, 1460, 580, 1476], fill=(150, 104, 40, 255))
+    d.ellipse([482, 1334, 598, 1366], fill=(206, 152, 64, 255))
+    d.ellipse([486, 1334, 594, 1358], fill=(232, 184, 92, 255))
+    d.rounded_rectangle([522, 1298, 552, 1346], radius=7, fill=CORAL + (255,))
+    d.ellipse([546, 1308, 568, 1332], outline=CORAL + (255,), width=5)
+    return stage.convert(&quot;RGB&quot;)
+
+
+def build_cones():
+    m = Image.new(&quot;L&quot;, (W, H), 0)
+    d = ImageDraw.Draw(m)
+    for ax, tx in ((150, 300), (930, 780)):
+        d.polygon([(ax - 16, 190), (ax + 16, 190), (tx + 215, 1500), (tx - 215, 1500)], fill=255)
+    arr = np.asarray(m.filter(ImageFilter.GaussianBlur(28)), np.float32) / 255
+    arr = arr * (0.5 + 0.5 * (1 - np.clip((YF - 190) / 1300, 0, 1)))
+    pools = sum(np.exp(-(((XX - cx) / 230) ** 2 + ((YF - 1478) / 46) ** 2)) for cx in (300, 780))
+    arr = np.clip(arr * 0.8 + pools * 0.9, 0, 1)
+    return Image.fromarray((arr[..., None] * np.array([255, 236, 204], np.float32)).astype(np.uint8))
+
+
+def glow_sprite(r_core, r_glow, col_core, col_glow, a_glow):
+    n = 2 * r_glow + 2
+    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
+    dist = np.hypot(xx - r_glow, yy - r_glow)
+    core = dist &lt;= r_core
+    arr = np.zeros((n, n, 4), np.uint8)
+    arr[..., :3] = np.where(core[..., None], col_core, col_glow)
+    arr[..., 3] = (np.where(core, 1.0, np.clip(1 - dist / r_glow, 0, 1) ** 2 * a_glow) * 255).astype(np.uint8)
+    return Image.fromarray(arr, &quot;RGBA&quot;)
+
+
+BULBS = [(540 + 400 * math.cos(math.radians(a)), 1300 + 400 * math.sin(math.radians(a))) for a in range(180, 361, 10)]
+_hz = random.Random(11)
+HAZE = [(_hz.uniform(0, W), _hz.uniform(300, 1500), _hz.uniform(1.5, 4), _hz.uniform(8, 22), _hz.uniform(0, 6.3))
+        for _ in range(40)]
+
+
+def theatre_base(t):
+    frame = STAGE.copy()
+    on = int(t / 0.2)
+    for k, (x, y) in enumerate(BULBS):  # 전구 아치: 8분음표마다 반짝
+        spr = BULB_ON if (k + on) % 3 else BULB_OFF
+        frame.paste(spr, (int(x - spr.width / 2), int(y - spr.height / 2)), spr)
+    d = ImageDraw.Draw(frame, &quot;RGBA&quot;)
+    for x, y, r, vy, ph in HAZE:
+        yy = (y - vy * t) % 1300 + 250
+        xx = x + 18 * math.sin(t * 0.6 + ph)
+        d.ellipse([xx - r, yy - r, xx + r, yy + r], fill=(255, 236, 200, 60))
+    curt = curtain_layer(t)
+    frame.paste(curt, (0, 0), curt)
+    gi = math.sin(math.pi * prog(t, 3.55, 1.1)) ** 0.8 if 3.55 &lt; t &lt; 4.65 else 0.0
+    if gi &gt; 0.01:  # 커튼 틈으로 새어 나오는 빛
+        gap = CLOSED - float(np.interp(t, SIM_T, SIM_BASE))
+        col = np.exp(-((np.arange(W, dtype=np.float32) - 540) / (25 + gap * 0.9)) ** 2)
+        L = (VGLOW * col[None, :])[..., None] * (np.array([1.0, 0.88, 0.7], np.float32) * gi)
+        a = np.asarray(frame, np.float32)
+        frame = Image.fromarray((255 - (255 - a) * (1 - L)).astype(np.uint8))
+    k = 0.0 if t &lt; 3.9 else 0.5 * out_cubic(prog(t, 3.9, 0.8)) * (0.92 + 0.08 * math.sin(t * 2.1))
+    if k &gt; 0.01:
+        frame = ImageChops.screen(frame, Image.blend(BLACK, CONES, k))
+    frame.paste(VALANCE, (0, 0), VALANCE)
+    return frame
+
+
+# ════════════════════════════════════════════════════════════════
+# 하단 사선 띠 (&quot;신청은 프로필 링크에서&quot;가 흐름)
+# ════════════════════════════════════════════════════════════════
+BAND_T, BAND_Y, BAND_ANGLE, BAND_H = 13.2, 1440, 4.0, 116
+
+
+def build_band():
+    f = jua(62)
+    text = &quot;신청은 프로필 링크에서&quot;
+    tw = f.getlength(text)
+    unit = int(tw + 110)
+    bwid = W + 300
+    reps = bwid // unit + 3
+    strip = Image.new(&quot;RGBA&quot;, (unit * reps, BAND_H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(strip)
+    for i in range(reps):
+        x = i * unit
+        d.text((x, BAND_H / 2 + 2), text, font=f, fill=IVORY + (255,), anchor=&quot;lm&quot;)
+        draw_star(d, x + tw + 55, BAND_H / 2, 17, GOLD, 255)
+    sh = Image.new(&quot;RGBA&quot;, (bwid + 80, BAND_H + 80), (0, 0, 0, 0))
+    ImageDraw.Draw(sh).rectangle([40, 40, 40 + bwid, 40 + BAND_H], fill=(60, 16, 30, 110))
+    sh = sh.filter(ImageFilter.GaussianBlur(14)).rotate(BAND_ANGLE, Image.BICUBIC, expand=True)
+    return strip, unit, bwid, sh
+
+
+def draw_band(frame, t):
+    if t &lt; BAND_T:
+        return
+    p = out_cubic(prog(t, BAND_T, 0.38))  # 왼쪽에서 쓱 펼쳐짐
+    band = Image.new(&quot;RGBA&quot;, (BAND_W, BAND_H), CORAL + (255,))
+    bd = ImageDraw.Draw(band)
+    bd.rectangle([0, 0, BAND_W, 5], fill=(212, 70, 58, 255))
+    bd.rectangle([0, BAND_H - 6, BAND_W, BAND_H], fill=(212, 70, 58, 255))
+    off = int((t - BAND_T) * 210) % BAND_UNIT  # 오른쪽→왼쪽으로 계속 흐름
+    band.alpha_composite(BAND_STRIP.crop((off, 0, off + BAND_W, BAND_H)))
+    if p &lt; 1:
+        m = Image.new(&quot;L&quot;, band.size, 0)
+        ImageDraw.Draw(m).rectangle([0, 0, int(BAND_W * p), BAND_H], fill=255)
+        band.putalpha(m)
+    else:
+        frame.paste(BAND_SH, (int(W / 2 - BAND_SH.width / 2), int(BAND_Y + 12 - BAND_SH.height / 2)), BAND_SH)
+    rot = band.rotate(BAND_ANGLE, Image.BICUBIC, expand=True)
+    frame.paste(rot, (int(W / 2 - rot.width / 2), int(BAND_Y - rot.height / 2)), rot)
+    if p &lt; 1:  # 펼쳐지는 끝에서 반짝
+        a = math.radians(BAND_ANGLE)
+        ex = -BAND_W / 2 + p * BAND_W
+        x, y = W / 2 + ex * math.cos(a), BAND_Y - ex * math.sin(a)
+        d = ImageDraw.Draw(frame, &quot;RGBA&quot;)
+        for k, (ox, oy, r) in enumerate(((0, -70, 26), (-30, 70, 18), (24, 4, 14))):
+            draw_star(d, x + ox, y + oy, r * (0.6 + 0.4 * math.sin(t * 30 + k)), (255, 255, 255), 240, t * 4)
+
+
+# ════════════════════════════════════════════════════════════════
+# 컨페티 (엔딩 제목이 터질 때만 살짝)
+# ════════════════════════════════════════════════════════════════
+def make_confetti_burst(t0, cx, cy, n=46, seed=21):
+    rng = random.Random(seed)
+    items = []
+    for _ in range(n):
+        ang = rng.uniform(0, math.tau)
+        sp = rng.uniform(650, 1450)
+        items.append(dict(x0=cx + math.cos(ang) * 80, y0=cy + math.sin(ang) * 40,
+                          vx=math.cos(ang) * sp, vy=math.sin(ang) * sp * 0.75 - 350,
+                          col=rng.choice([CORAL, GOLD, PLUM, MINT, ROSE, (250, 214, 120), LAV]),
+                          w=rng.uniform(14, 24), h=rng.uniform(8, 12), rot=rng.uniform(0, 6.3),
+                          spin=rng.uniform(-9, 9), flip=rng.uniform(5, 12), ph=rng.uniform(0, 6.3),
+                          sway=rng.uniform(15, 40), circle=rng.random() &lt; 0.25, t0=t0 + rng.uniform(0, 0.06)))
+    return items
+
+
+def draw_confetti(d, t, items, g=900.0, k=2.6):
+    for c in items:
+        lt = t - c[&quot;t0&quot;]
+        if lt &lt;= 0:
+            continue
+        e = 1 - math.exp(-k * lt)
+        x = c[&quot;x0&quot;] + c[&quot;vx&quot;] * e / k + c[&quot;sway&quot;] * math.sin(lt * 3 + c[&quot;ph&quot;]) * min(1, lt)
+        y = c[&quot;y0&quot;] + (g / k) * lt + (c[&quot;vy&quot;] - g / k) * e / k
+        if y &gt; H + 40:
+            continue
+        fl = math.cos(lt * c[&quot;flip&quot;] + c[&quot;ph&quot;])
+        col = c[&quot;col&quot;] if fl &gt; 0 else tuple(int(v * 0.78) for v in c[&quot;col&quot;])
+        if c[&quot;circle&quot;]:
+            r = 7 * (0.4 + 0.6 * abs(fl))
+            d.ellipse([x - 7, y - r, x + 7, y + r], fill=col + (255,))
+            continue
+        a = c[&quot;rot&quot;] + c[&quot;spin&quot;] * lt
+        hw, hh = c[&quot;w&quot;] / 2 * (0.15 + 0.85 * abs(fl)), c[&quot;h&quot;] / 2
+        ca, sa = math.cos(a), math.sin(a)
+        d.polygon([(x + ca * px - sa * py, y + sa * px + ca * py) for px, py in
+                   ((-hw, -hh), (hw, -hh), (hw, hh), (-hw, hh))], fill=col + (255,))
+
+
+# ════════════════════════════════════════════════════════════════
+# 장면 구성
+# ════════════════════════════════════════════════════════════════
+def setup():
+    global CREAM_BASE, CREAM_BLOBS, TEX_FLAT, TEX_GATH, YB, SIM_T, SIM_BASE, SIM_BOT, SETTLE_T
+    global LIGHT3, VGLOW, VALANCE, STAGE, CONES, BULB_ON, BULB_OFF, GRAIN
+    global BAND_STRIP, BAND_UNIT, BAND_W, BAND_SH
+    global S1_AB, S1_Q, S3, S4, AUD4, BUB4, S5_TITLE, S5_DATE, CONF_END
+    download()
+    CREAM_BASE, CREAM_BLOBS = build_cream()
+    TEX_FLAT, TEX_GATH, YB = build_curtain()
+    SIM_T, SIM_BASE, SIM_BOT, SETTLE_T = simulate_curtain()
+    LIGHT3 = (0.58 + 0.62 * np.exp(-(((XX - 540) / 330) ** 2 + ((YF - 900) / 560) ** 2)))[..., None].astype(np.float32)
+    VGLOW = (np.exp(-((np.arange(H, dtype=np.float32) - 900) / 650) ** 2))[:, None]
+    VALANCE = build_valance()
+    STAGE = build_stage()
+    CONES = build_cones()
+    BULB_ON = glow_sprite(7, 30, (255, 246, 220), (255, 196, 104), 0.85)
+    BULB_OFF = glow_sprite(6, 12, (176, 128, 64), (200, 140, 60), 0.35)
+    GRAIN = [np.random.default_rng(i).normal(0, 4.0, (H, W)).astype(np.int16)[..., None] for i in range(3)]
+    BAND_STRIP, BAND_UNIT, BAND_W, BAND_SH = build_band()
+    sh_plum = (46, 26, 61, 60)
+
+    # 1) 질문 — 타자 → &#x27;크게&#x27; 쾅 → 밀려 들어옴 → (닦아내기) → &#x27;언제예요?&#x27; 단독
+    S1_AB = [Typewriter(&quot;요즘, 마지막으로&quot;, dict(fnt=jua(100), face=PLUM, extrude=CORAL, depth=6, shadow=sh_plum),
+                        790, 0.2, 0.05, cursor_until=0.8)]
+    big = text_sprite(&quot;크게&quot;, jua(172), CORAL, PLUM, 12, sh_plum)
+    rest = text_sprite(&quot;웃어본 게&quot;, jua(150), PLUM, CORAL, 10, sh_plum)
+    xs = line_x([big, rest], 56)
+    S1_AB += [Kin(big, xs[0], 995, 0.8, enter=&quot;punch&quot;, tilt=-6, punch=3.4, burst=CORAL, seed=11),
+              Kin(rest, xs[1], 995, 1.2, enter=&quot;slide&quot;, seed=12)]
+    q = text_sprite(&quot;언제예요&quot;, jua(226), CORAL, PLUM, 13, (46, 26, 61, 70))
+    qm = text_sprite(&quot;?&quot;, jua(250), CORAL, PLUM, 13, (46, 26, 61, 70))
+    xs = line_x([q, qm], 6)
+    S1_Q = [Kin(q, xs[0], 960, 2.0, tilt=-7, burst=GOLD, star=CORAL, seed=21),
+            Kin(qm, xs[1], 956, 2.2, tilt=14, star=GOLD, seed=22,
+                pivot=(0.0, (qm.height - 140) * 0.3), headtilt=(2.6, -16))]
+
+    # 3) 무대 — &#x27;충전&#x27;에 색이 차오르고, 제목은 한 글자씩 팡 → 빛 스윕
+    tag = dict(fnt=noto(60, 800), tracking=5)
+    t_a = text_sprite(&quot;단 하루, 웃음&quot;, face=GOLD, glow=(245, 186, 72, 90), **tag)
+    t_dim = text_sprite(&quot;충전&quot;, face=(112, 84, 40), **tag)
+    t_full = text_sprite(&quot;충전&quot;, face=(255, 226, 150), glow=(255, 196, 90, 170), **tag)
+    xs = line_x([t_a, t_dim], 22)
+    S3 = [Kin(t_a, xs[0], 440, 4.8, enter=&quot;rise&quot;, exit_mode=&quot;swell&quot;, exit_t=7.1, seed=31),
+          Kin(t_dim, xs[1], 440, 4.8, enter=&quot;rise&quot;, exit_mode=&quot;swell&quot;, exit_t=7.1, seed=32,
+              sprite_fn=make_fill(t_dim, t_full, 4.95, 0.5, tag[&quot;fnt&quot;]))]
+    title = dict(fnt=jua(196), face=IVORY, extrude=GOLD_D, depth=11, shadow=(0, 0, 0, 130), glow=(255, 170, 80, 120))
+    S3 += pop_chars(&quot;웃음 힐링&quot;, title, 620, 5.2, 0.06, exit_mode=&quot;swell&quot;, exit_t=7.15, burst=GOLD, star=IVORY)
+    S3 += pop_chars(&quot;토크쇼&quot;, dict(title, fnt=jua(236)), 852, 5.6, 0.07, exit_mode=&quot;swell&quot;, exit_t=7.2,
+                    burst=GOLD, star=IVORY)
+
+    # 4) 관객 — &#x27;웃고&#x27;는 관객과 같이 들썩, &#x27;가볍게&#x27;는 둥실 → 풍선처럼 날아가고 말풍선이 화면을 채움
+    st = dict(fnt=jua(150), face=IVORY, extrude=GOLD_D, depth=10, shadow=(0, 0, 0, 130), glow=(255, 170, 80, 110))
+    st2 = dict(st, fnt=jua(136))
+    a1, a2 = text_sprite(&quot;크게&quot;, **st), text_sprite(&quot;웃고,&quot;, **st)
+    b1, b2 = text_sprite(&quot;마음은&quot;, **st2), text_sprite(&quot;가볍게&quot;, **st2)
+    xa, xb = line_x([a1, a2], 40), line_x([b1, b2], 36)
+    S4 = [Kin(a1, xa[0], 330, 7.6, tilt=-8, burst=GOLD, seed=41, exit_mode=&quot;flyup&quot;, exit_t=9.2),
+          Kin(a2, xa[1], 330, 7.8, tilt=8, burst=GOLD, seed=42, idle=&quot;bounce&quot;, beat_from=8.4,
+              exit_mode=&quot;flyup&quot;, exit_t=9.25),
+          Kin(b1, xb[0], 505, 8.0, tilt=7, burst=GOLD, seed=43, exit_mode=&quot;flyup&quot;, exit_t=9.3),
+          Kin(b2, xb[1], 505, 8.2, enter=&quot;rise&quot;, idle=&quot;float&quot;, seed=44, exit_mode=&quot;flyup&quot;, exit_t=9.35)]
+    back = [(110, &quot;bob&quot;), (335, &quot;short&quot;), (560, &quot;bun&quot;), (790, &quot;curly&quot;), (1000, &quot;short&quot;)]
+    front = [(225, &quot;pony&quot;), (470, &quot;curly&quot;), (715, &quot;short&quot;), (955, &quot;bob&quot;)]
+    AUD4 = [Person(x, 1490, 0.78, (70, 40, 76), (255, 196, 150), hr, 0.2, 7.3, 8.2, 7) for x, hr in back]
+    AUD4 += [Person(x, 1660, 1.0, (38, 20, 46), (255, 182, 136), hr, 0.0, 7.4, 8.2, 9) for x, hr in front]
+    colors = {&quot;하하하&quot;: CORAL, &quot;호호&quot;: PLUM, &quot;히히&quot;: GOLD_D, &quot;깔깔&quot;: MINT_D, &quot;큭큭&quot;: LAV, &quot;하하&quot;: CORAL}
+    plan = [(8.4, &quot;하하하&quot;, 5), (8.8, &quot;호호&quot;, 3), (9.2, &quot;히히&quot;, 8),             # 지금 타이밍 그대로
+            (9.4, &quot;깔깔&quot;, 1), (9.6, &quot;큭큭&quot;, 7), (9.8, &quot;하하&quot;, 0), (10.0, &quot;하하하&quot;, 6),  # 점점 빠르게
+            (10.1, &quot;호호&quot;, 4), (10.2, &quot;히히&quot;, 2), (10.3, &quot;깔깔&quot;, 5), (10.4, &quot;큭큭&quot;, 3),
+            (10.5, &quot;하하&quot;, 8), (10.6, &quot;하하하&quot;, 1)]
+    BUB4 = [Bubble(w, colors[w], AUD4[i], tb, flip=AUD4[i].x &gt; 600, scale=1.0 if i &gt;= 5 else 0.82)
+            for tb, w, i in plan]
+
+    # 5) 엔딩 — 제목 한 줄 팡팡팡 → 날짜가 뒤에서 포개졌다 갈라짐
+    ts = dict(fnt=jua(118), face=PLUM, extrude=CORAL, depth=10, shadow=sh_plum)
+    words = [text_sprite(s, **ts) for s in (&quot;웃음&quot;, &quot;힐링&quot;, &quot;토크쇼&quot;)]
+    xs = line_x(words, 40)
+    S5_TITLE = [Kin(w, x, 930, tt, tilt=tl, burst=CORAL, star=GOLD if i == 2 else None, seed=60 + i,
+                    move=(12.7, 13.2, 930, 840))
+                for i, (w, x, tt, tl) in enumerate(zip(words, xs, (11.6, 11.8, 12.0), (-8, 7, -6)))]
+    ds = dict(fnt=noto(62, 800), face=PLUM)
+    S5_DATE = [Kin(text_sprite(&quot;12월 ○일 (토) 오후 3시&quot;, **ds), W / 2, 930, 12.7, enter=&quot;emerge&quot;, seed=71,
+                   move=(12.7, 13.2, 930, 1012)),
+               Kin(text_sprite(&quot;○○아트홀&quot;, **ds), W / 2, 930, 12.7, enter=&quot;emerge&quot;, seed=72,
+                   move=(12.7, 13.2, 930, 1098))]
+    CONF_END = make_confetti_burst(12.0, 540, 930)
+
+
+def draw_list(f, items, t, mask=None):
+    d = ImageDraw.Draw(f, &quot;RGBA&quot;)
+    for it in items:
+        it.draw(f, d, t, mask)
+    return f
+
+
+def streak_wipe(A, B, p):
+    &quot;&quot;&quot;빛줄기가 대각선으로 쓸고 지나가며 앞 문구를 지우는 닦아내기 + 반짝.&quot;&quot;&quot;
+    pos = -150 + in_out(p) * (D1MAX + 300)
+    a, b = np.asarray(A, np.float32), np.asarray(B, np.float32)
+    m = np.clip((pos - DIAG1) / 30, 0, 1)[..., None]
+    out = a + (b - a) * m
+    glow = np.exp(-((DIAG1 - pos) / 38) ** 2)[..., None]
+    out = out + (np.array([255, 236, 190], np.float32) - out) * glow * 0.9
+    img = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
+    d = ImageDraw.Draw(img, &quot;RGBA&quot;)
+    rng = random.Random(4)
+    for _ in range(9):
+        yy = rng.uniform(150, H - 150)
+        tw = math.sin(math.pi * clamp(p * 1.2 + rng.uniform(-0.2, 0.2)))
+        draw_star(d, pos - 0.5 * yy + rng.uniform(-30, 30), yy, 16 + 16 * tw, (255, 255, 255), 235 * tw, p * 3)
+    return img
+
+
+W1_T0, W1_D = 1.92, 0.3
+
+
+def s1_frame(t):
+    bg = cream_bg(t)
+    if t &lt; W1_T0:
+        f = draw_list(bg, S1_AB, t)
+    elif t &lt; W1_T0 + W1_D:
+        f = streak_wipe(draw_list(bg.copy(), S1_AB, t), draw_list(bg, S1_Q, t), prog(t, W1_T0, W1_D))
+    else:
+        f = draw_list(bg, S1_Q, t)
+    if 1.08 &lt;= t &lt; 1.4:  # &#x27;크게&#x27;가 박힐 때 화면이 쿵 흔들림
+        amp = 10 * math.exp(-(t - 1.1) / 0.07)
+        f = ImageChops.offset(f, int(amp * math.sin(t * 95)), int(amp * math.cos(t * 77)))
+    return f
+
+
+def theatre_frame(t):
+    f = theatre_base(t)
+    dy = 150 * in_out(prog(t, 7.15, 0.85))  # 관객이 들어올 때 카메라가 살짝 아래로
+    if dy &gt; 0.5:
+        f = f.crop((0, int(dy), W, H + int(dy)))
+    shine = 6.2 &lt;= t &lt; 6.75
+    mask = Image.new(&quot;L&quot;, (W, H), 0) if shine else None
+    draw_list(f, S3, t, mask)
+    if shine:
+        apply_shine(f, mask, prog(t, 6.2, 0.55), (40, 330, 1040, 1010))
+    if t &gt;= 7.2:
+        for p in AUD4:
+            p.draw(f, t)
+        for b in BUB4:
+            b.draw(f, t)
+        draw_list(f, S4, t)
+    return f
+
+
+def s5_frame(t):
+    f = cream_bg(t)
+    draw_confetti(ImageDraw.Draw(f, &quot;RGBA&quot;), t, CONF_END)
+    draw_list(f, S5_DATE, t)  # 날짜는 제목 뒤에서 나옴
+    shine = 14.0 &lt;= t &lt; 14.5
+    mask = Image.new(&quot;L&quot;, (W, H), 0) if shine else None
+    draw_list(f, S5_TITLE, t, mask)
+    if shine:
+        apply_shine(f, mask, prog(t, 14.0, 0.5), (40, 730, 1040, 950))
+    draw_band(f, t)
+    return f
+
+
+def circle_wipe(A, B, p, ring):
+    &quot;&quot;&quot;빛이 동그랗게 번지며 다음 장면이 열리는 전환.&quot;&quot;&quot;
+    r = in_out(p) * 1220
+    m = np.clip((r - RR) / 90, 0, 1)[..., None]
+    a, b = np.asarray(A, np.float32), np.asarray(B, np.float32)
+    out = a + (b - a) * m
+    rg = (np.exp(-((RR - r) / 60) ** 2) * (1 - abs(2 * p - 1)) ** 0.5 * 0.85)[..., None]
+    out = out + (np.array(ring, np.float32) - out) * rg
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
+
+
+def compose(t, i=0):
+    if t &lt; 3.2:
+        f = s1_frame(t)
+    elif t &lt; 3.6:
+        f = circle_wipe(s1_frame(t), theatre_frame(t), prog(t, 3.2, 0.4), (255, 214, 150))
+    elif t &lt; 10.8:
+        f = theatre_frame(t)
+    elif t &lt; 11.3:
+        f = circle_wipe(theatre_frame(t), s5_frame(t), prog(t, 10.8, 0.5), (255, 249, 238))
+    else:
+        f = s5_frame(t)
+    arr = np.asarray(f).astype(np.int16) + GRAIN[i % 3]  # 필름 그레인
+    return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
+
+
+# ════════════════════════════════════════════════════════════════
+# 소리
+# ════════════════════════════════════════════════════════════════
+def load_audio(name):
+    cmd = [FFMPEG, &quot;-v&quot;, &quot;error&quot;, &quot;-i&quot;, os.path.join(ASSETS, name), &quot;-f&quot;, &quot;s16le&quot;, &quot;-acodec&quot;, &quot;pcm_s16le&quot;,
+           &quot;-ac&quot;, &quot;2&quot;, &quot;-ar&quot;, str(SR), &quot;-&quot;]
+    raw = subprocess.run(cmd, capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.int16).reshape(-1, 2).astype(np.float32) / 32768.0
+
+
+def make_tick():
+    &quot;&quot;&quot;타자 소리 (코드로 합성).&quot;&quot;&quot;
+    n = int(0.035 * SR)
+    x = np.random.default_rng(1).standard_normal(n) * np.exp(-np.arange(n) / (0.0035 * SR))
+    x = np.diff(x, prepend=0.0)
+    x /= np.abs(x).max() + 1e-9
+    return np.stack([x, x], 1).astype(np.float32)
+
+
+def build_audio(path):
+    n = int(DUR * SR)
+    mix = np.zeros((n, 2), np.float32)
+    tt = np.arange(n) / SR
+    cache = {&quot;tick&quot;: make_tick()}
+
+    def clip(name):
+        if name not in cache:
+            c = load_audio(name)
+            cache[name] = c / (np.abs(c).max() + 1e-9)
+        return cache[name]
+
+    def add(name, at, gain, rate=1.0, fade=None, ramp=None):
+        c = clip(name)
+        if rate != 1.0:
+            idx = np.arange(0, len(c) - 1, rate)
+            c = np.stack([np.interp(idx, np.arange(len(c)), c[:, ch]) for ch in (0, 1)], 1)
+        i = int(at * SR)
+        if i &gt;= n:
+            return
+        j = min(n, i + len(c))
+        seg = c[:j - i] * gain
+        if fade:
+            seg = seg * np.clip((fade[1] - tt[i:j]) / (fade[1] - fade[0]), 0, 1)[:, None]
+        if ramp:
+            ta, tb, ga, gb = ramp
+            seg = seg * (ga + (gb - ga) * np.clip((tt[i:j] - ta) / (tb - ta), 0, 1))[:, None]
+        mix[i:j] += seg
+
+    music = clip(&quot;music.mp3&quot;)[:n]
+    env = np.clip(tt / 0.05, 0, 1) * np.clip((DUR - tt) / 1.0, 0, 1)
+    env = env * (1 - 0.3 * np.clip((tt - 8.1) / 0.3, 0, 1) * np.clip((10.9 - tt) / 0.3, 0, 1))
+    mix[:len(music)] += music * 0.42 * env[:len(music), None]
+
+    rng = random.Random(5)
+    # 1) 질문
+    for k in range(9):
+        add(&quot;tick&quot;, 0.2 + 0.05 * k, 0.12, rng.uniform(0.9, 1.15))
+    add(&quot;pop_text.mp3&quot;, 0.72, 0.5, 0.75)            # &#x27;크게&#x27; 쾅
+    add(&quot;whoosh_light.mp3&quot;, 0.6, 0.22, 1.1)
+    add(&quot;whoosh_light.mp3&quot;, 1.0, 0.2, 0.9)          # &#x27;웃어본 게&#x27; 밀려 들어옴
+    add(&quot;pop_text.mp3&quot;, 1.35, 0.25, 1.1)
+    add(&quot;whoosh_light.mp3&quot;, 1.72, 0.35)             # 빛줄기 닦아내기
+    add(&quot;pop_text.mp3&quot;, 1.92, 0.5, 0.85)            # &#x27;언제예요&#x27;
+    add(&quot;pop_bubble.mp3&quot;, 2.2, 0.45, 1.2)           # &#x27;?&#x27;
+    add(&quot;sparkle.mp3&quot;, 1.85, 0.35)
+    add(&quot;whoosh.mp3&quot;, 2.65, 0.5)                    # 스포트라이트 전환
+    # 2~3) 커튼 · 무대
+    add(&quot;curtain.mp3&quot;, 3.0, 0.75)
+    add(&quot;whoosh_light.mp3&quot;, 3.45, 0.35)
+    add(&quot;applause.mp3&quot;, 3.1, 0.34, fade=(6.4, 7.4))
+    add(&quot;pop_text.mp3&quot;, 4.72, 0.2, 1.1)
+    add(&quot;sparkle.mp3&quot;, 5.25, 0.25, 1.1)             # &#x27;충전&#x27; 차오름
+    add(&quot;pop_text.mp3&quot;, 5.12, 0.32)
+    add(&quot;pop_text.mp3&quot;, 5.52, 0.32, 1.08)
+    add(&quot;sparkle.mp3&quot;, 6.0, 0.3)                    # 제목 빛 스윕
+    add(&quot;whoosh_light.mp3&quot;, 6.95, 0.3)
+    # 4) 관객
+    add(&quot;pop_text.mp3&quot;, 7.52, 0.32)
+    add(&quot;pop_text.mp3&quot;, 7.72, 0.3, 1.1)
+    add(&quot;pop_text.mp3&quot;, 7.92, 0.3, 0.95)
+    add(&quot;whoosh_light.mp3&quot;, 8.0, 0.15, 1.2)         # &#x27;가볍게&#x27; 둥실
+    add(&quot;whoosh_light.mp3&quot;, 9.0, 0.3, 0.9)          # 문구가 날아감
+    for tb in (8.4, 8.8, 9.2, 9.4, 9.6, 9.8, 10.0, 10.1, 10.2, 10.3, 10.4, 10.5, 10.6):
+        add(&quot;pop_bubble.mp3&quot;, tb, 0.55 if tb &lt; 9.3 else 0.4, rng.uniform(0.95, 1.3))
+    add(&quot;laugh.mp3&quot;, 7.9, 0.45, ramp=(9.2, 10.5, 1.0, 1.6), fade=(10.75, 11.2))  # 웃음이 점점 커짐
+    add(&quot;laugh2.mp3&quot;, 9.2, 0.35, ramp=(9.2, 10.5, 0.4, 1.0), fade=(10.75, 11.2))
+    # 5) 엔딩
+    add(&quot;whoosh_light.mp3&quot;, 10.65, 0.4)
+    add(&quot;sparkle.mp3&quot;, 11.25, 0.4)
+    for k, tp in enumerate((11.6, 11.8, 12.0)):
+        add(&quot;pop_text.mp3&quot;, tp - 0.08, 0.35 + 0.05 * k, 1.0 + 0.08 * k)
+    add(&quot;applause_short.mp3&quot;, 11.9, 0.22, fade=(13.8, 14.8))
+    add(&quot;whoosh_light.mp3&quot;, 12.5, 0.25, 0.85)       # 포개졌다 갈라짐
+    add(&quot;whoosh_light.mp3&quot;, 13.0, 0.3, 1.05)        # 하단 띠
+    add(&quot;sparkle.mp3&quot;, 13.15, 0.25, 1.1)
+    add(&quot;sparkle.mp3&quot;, 13.85, 0.22, 0.95)           # 마지막 반짝
+
+    mix = np.tanh(mix)
+    mix = mix / (np.abs(mix).max() + 1e-9) * 0.89
+    pcm = (mix * 32767).astype(np.int16)
+    with wave.open(path, &quot;wb&quot;) as w:
+        w.setnchannels(2)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes(pcm.tobytes())
+
+
+def main():
+    setup()
+    audio = os.path.join(HERE, &quot;_mix.wav&quot;)
+    build_audio(audio)
+    cmd = [FFMPEG, &quot;-y&quot;, &quot;-v&quot;, &quot;error&quot;, &quot;-f&quot;, &quot;rawvideo&quot;, &quot;-pix_fmt&quot;, &quot;rgb24&quot;, &quot;-s&quot;, f&quot;{W}x{H}&quot;, &quot;-r&quot;, str(FPS),
+           &quot;-i&quot;, &quot;-&quot;, &quot;-i&quot;, audio, &quot;-c:v&quot;, &quot;libx264&quot;, &quot;-pix_fmt&quot;, &quot;yuv420p&quot;, &quot;-preset&quot;, &quot;medium&quot;, &quot;-crf&quot;, &quot;18&quot;,
+           &quot;-c:a&quot;, &quot;aac&quot;, &quot;-b:a&quot;, &quot;192k&quot;, &quot;-shortest&quot;, &quot;-movflags&quot;, &quot;+faststart&quot;, OUT]
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    total = int(DUR * FPS)
+    for i in range(total):
+        proc.stdin.write(compose(i / FPS, i).tobytes())
+        if i % 30 == 0:
+            print(f&quot;렌더링 {i}/{total}&quot;, flush=True)
+    proc.stdin.close()
+    if proc.wait() != 0:
+        raise SystemExit(&quot;ffmpeg 인코딩 실패&quot;)
+    os.remove(audio)
+    print(&quot;완성:&quot;, OUT)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</pre>
+    </div>
+  </div>
+</main>
+<script>
+document.getElementById("copy").addEventListener("click", async (e) => {
+  const text = document.getElementById("code").textContent;
+  try { await navigator.clipboard.writeText(text); }
+  catch (err) {
+    const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta);
+    ta.select(); document.execCommand("copy"); ta.remove();
+  }
+  e.target.textContent = "복사됨!"; setTimeout(() => (e.target.textContent = "코드 복사"), 1500);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>1단계 첫 작품 · 모션 실습실</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gaegu:wght@700&family=Gowun+Batang:wght@700&family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+<script src="assets/js/content.js"></script>
+<script src="assets/js/common.js"></script>
+<style>
+  .gift{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  @media (max-width:700px){.gift{grid-template-columns:1fr}}
+  .gift .card{display:flex;gap:12px;align-items:center;padding:14px 16px}
+  .gift .ico{font-size:30px;flex:none;transition:transform .4s cubic-bezier(.3,1.7,.5,1)}
+  .gift .card:hover .ico{transform:scale(1.3) rotate(-10deg)}
+  .gift b{display:block;font-family:var(--f-display);font-weight:400;font-size:19px}
+  .gift span.note{display:block}
+  .part{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start}
+  @media (max-width:900px){.part{grid-template-columns:1fr}}
+  .theory{position:sticky;top:80px;background:var(--accent-soft);border-radius:var(--r);padding:18px 18px 20px}
+  @media (max-width:900px){.theory{position:static}}
+  .theory h3{font-size:18px;margin-bottom:8px;color:var(--accent)}
+  .theory ol{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px;font-size:15px}
+  .theory .btn{margin-top:12px}
+  .practice{display:flex;flex-direction:column;gap:14px}
+  .lbl{font-weight:700;font-size:15px;margin-bottom:6px;display:block}
+  .locked{display:none}
+  .opener{display:flex;justify-content:center;padding:8px 0}
+  .opener .btn{animation:nudge 1.8s ease-in-out infinite}
+  @keyframes nudge{50%{transform:translateY(4px)}}
+  /* 미리보기 무대 */
+  .stage{aspect-ratio:16/9;border-radius:14px;overflow:hidden;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2%;padding:6%;border:1.5px solid var(--line);transition:background .4s,color .4s;text-align:center}
+  .stage .s-name{font-size:clamp(14px,2.2vw,20px);opacity:.75;letter-spacing:.06em}
+  .stage .s-msg{font-size:clamp(26px,5vw,54px);line-height:1.2}
+  .stage .s-dot{position:absolute;width:14%;aspect-ratio:1;border-radius:50%;right:7%;bottom:10%;opacity:.9;transition:background .4s}
+  .stage .s-bar{position:absolute;left:7%;top:12%;width:10%;height:6px;border-radius:3px;transition:background .4s}
+  .stage-tools{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+  .sw{border:1.5px solid var(--line);border-radius:14px;padding:8px;background:var(--paper);display:flex;flex-direction:column;gap:6px;text-align:left;transition:transform .2s cubic-bezier(.3,1.6,.5,1),border-color .2s}
+  .sw:hover{transform:scale(1.05);border-color:var(--accent)}
+  .sw[aria-pressed="true"]{border:2.5px solid var(--ink)}
+  .sw .dots{display:flex;height:26px;border-radius:8px;overflow:hidden}
+  .sw .dots i{flex:3}.sw .dots i+i{flex:2}.sw .dots i+i+i{flex:1}
+  .sw span{font-size:13px;font-weight:700}
+  .sw.card-opt .dots{background:repeating-linear-gradient(45deg,var(--soft) 0 6px,var(--paper) 6px 12px);align-items:center;justify-content:center;font-size:12px;color:var(--sub)}
+  /* 다섯 가지 속성 데모 */
+  .props{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+  @media (max-width:600px){.props{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .prop{background:var(--paper);border:1.5px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center;font-size:13px;font-weight:700;cursor:default}
+  .prop i{display:block;width:26px;height:26px;margin:4px auto 8px;border-radius:7px;background:var(--accent)}
+  .prop:hover i.p1{animation:p1 1s ease-in-out infinite alternate}
+  .prop:hover i.p2{animation:p2 .8s ease-in-out infinite alternate}
+  .prop:hover i.p3{animation:p3 1.2s linear infinite}
+  .prop:hover i.p4{animation:p4 .9s ease-in-out infinite alternate}
+  .prop:hover i.p5{animation:p5 1.4s linear infinite}
+  @keyframes p1{to{transform:translateX(14px)}}
+  @keyframes p2{to{transform:scale(1.5)}}
+  @keyframes p3{to{transform:rotate(360deg)}}
+  @keyframes p4{to{opacity:.1}}
+  @keyframes p5{0%{background:#E2553A}33%{background:#F2B731}66%{background:#2F9E6B}100%{background:#E2553A}}
+  /* 등장 애니메이션 */
+  .a-fade{animation:aFade .9s cubic-bezier(.2,.9,.3,1) both}
+  .a-pop{animation:aPop .7s cubic-bezier(.3,1.8,.5,1) both}
+  @keyframes aFade{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+  @keyframes aPop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:none}}
+  .ch{display:inline-block;opacity:0}
+  .ch.on{opacity:1}
+</style>
+</head>
+<body data-page="step1">
+<main class="wrap">
+  <div class="hero reveal">
+    <span class="eyebrow">1단계 · 첫 작품</span>
+    <h1>기획 → 비주얼 → 모션, <em>세 칸만 정하면</em> 첫 작품이 나와요</h1>
+    <p class="lead">선물을 준비할 때처럼 생각해 보세요. 이번 단계는 일부러 <b>단순하게</b> 만들어요. 꾸미는 건 2단계에서!</p>
+  </div>
+
+  <section class="reveal">
+    <div class="gift">
+      <div class="card hover"><span class="ico">🎁</span><div><b>① 기획</b><span class="note">누구에게, 왜 줄까? → 누구에게 무슨 말을 할까?</span></div></div>
+      <div class="card hover"><span class="ico">🎀</span><div><b>② 비주얼</b><span class="note">어떤 포장지와 리본? → 어떤 색과 글씨로?</span></div></div>
+      <div class="card hover"><span class="ico">✨</span><div><b>③ 모션</b><span class="note">짠! 하고 줄까, 살며시 줄까? → 어떻게 나타날까?</span></div></div>
+    </div>
+  </section>
+
+  <!-- A. 기획 -->
+  <section class="block" id="partA">
+    <div class="sec-head"><span class="no">A</span><h2>기획 — 인터뷰 5개 + 카피 3종으로 기획 카드 만들기</h2></div>
+    <div class="part">
+      <aside class="theory">
+        <h3>30초 이론</h3>
+        <ol>
+          <li><b>보는 사람은 한 명</b>으로 정해요. “모두”에게 하는 말은 아무도 안 들어요.</li>
+          <li><b>믿을 근거</b>를 숫자나 사실로. “맛있어요”보다 “매일 7시에 구워요”.</li>
+          <li><b>기억할 문장 = 메인 카피, 딱 하나.</b> 15초 안에 두 개는 못 남아요. AI가 <b>질문형 · 약속형 · 숫자형</b> 3가지로 추천해 주면 고르기만 해요.</li>
+        </ol>
+        <div class="row" style="margin-top:12px">
+          <button class="btn small ghost" type="button" id="copiesBtn">카피 3종 예시 보기</button>
+          <button class="btn small ghost" type="button" data-modal="tplExample">예시 기획 카드 보기</button>
+        </div>
+      </aside>
+      <div class="practice">
+        <ol class="do">
+          <li>AI 창에서 <b>새 채팅</b>을 열어요. (이 채팅은 3단계까지 계속 써요)</li>
+          <li>아래 상자를 <b>복사 → 붙여넣기 → 보내기</b></li>
+          <li>질문 5개에 답해요. 번호만 골라도 돼요.</li>
+          <li>AI가 <b>메인 카피 3종</b>(질문형 · 약속형 · 숫자형)을 추천해요. 번호를 고르거나 고치고 싶은 말을 알려 주면 <b>「모션 기획 카드」</b>가 나와요.</li>
+        </ol>
+        <div id="interviewBox"></div>
+        <div class="tip">아직 내 브랜드가 정해지지 않았다면? <button class="btn small ghost" type="button" id="useExample">선생님 예시로 연습하기</button></div>
+        <div class="card">
+          <span class="lbl">기획 카드가 나왔으면, 두 가지만 골라 주세요 <span class="note">(2·3단계에서 어울리는 효과를 골라 줄 때 써요)</span></span>
+          <p class="note" style="margin-bottom:6px">업종</p>
+          <div class="chips" id="indChips"></div>
+          <p class="note" style="margin:12px 0 6px">분위기</p>
+          <div class="chips" id="moodChips"></div>
+          <p class="note" style="margin:12px 0 6px">내가 고른 메인 카피 <span class="note">(기획 카드에서 복사해 오면 미리보기에 쓰여요)</span></p>
+          <input id="msgInput" type="text" maxlength="30" placeholder="예: 사진으로 꿈을 찍다" style="width:100%;padding:10px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--paper);font:inherit;color:inherit">
+        </div>
+      </div>
+    </div>
+    <div class="opener" data-open="partB"><button class="btn accent" type="button">기획 카드 나왔어요 ↓ 비주얼로</button></div>
+  </section>
+
+  <!-- B. 비주얼 -->
+  <section class="block locked" id="partB">
+    <div class="sec-head"><span class="no">B</span><h2>비주얼 — 색과 글씨 고르기</h2><p>기획 카드의 색이 마음에 들면 그대로 두세요. 바꾸고 싶을 때만 골라요.</p></div>
+    <div class="part">
+      <aside class="theory">
+        <h3>30초 이론</h3>
+        <ol>
+          <li><b>색은 넓게, 연하게.</b> 바탕이 화면의 대부분.</li>
+          <li><b>포인트 색은 아주 조금.</b> 강조할 단어 하나에만.</li>
+          <li><b>글씨 느낌은 하나.</b> 여러 글씨체를 섞으면 산만해요.</li>
+        </ol>
+        <button class="btn small ghost" type="button" data-modal="tplVisual">모션그래픽에서는?</button>
+      </aside>
+      <div class="practice">
+        <div><span class="lbl">색</span><div class="swatches" id="palList"></div></div>
+        <div><span class="lbl">글씨 느낌</span><div class="chips" id="fontChips"></div></div>
+        <div id="nnHost"></div>
+        <div class="stage" id="stage"><span class="s-bar"></span><div class="s-name" id="sName">제일사진영상학원</div><div class="s-msg" id="sMsg">사진으로 꿈을 찍다</div><span class="s-dot"></span></div>
+      </div>
+    </div>
+    <div class="opener" data-open="partC"><button class="btn accent" type="button">비주얼 정했어요 ↓ 모션으로</button></div>
+  </section>
+
+  <!-- C. 모션 -->
+  <section class="block locked" id="partC">
+    <div class="sec-head"><span class="no">C</span><h2>모션 — 어떻게 나타날까</h2></div>
+    <div class="part">
+      <aside class="theory">
+        <h3>30초 이론 · 움직임은 딱 세 가지</h3>
+        <ol>
+          <li><b>무엇이 바뀌나</b> — 위치·크기·회전·투명도·색 (오른쪽에 마우스를 올려 보세요)</li>
+          <li><b>어떤 빠르기로</b> — 차분하게 / 부드럽게 / 경쾌하게</li>
+          <li><b>어떤 순서로</b> — 한꺼번에, 또는 하나씩 차례로</li>
+        </ol>
+        <p class="note" style="margin-top:8px">전문 용어로는 키프레임(시작·끝 모습), 이징(빠르기 느낌)이라고 해요.</p>
+      </aside>
+      <div class="practice">
+        <div class="props">
+          <div class="prop"><i class="p1"></i>위치</div><div class="prop"><i class="p2"></i>크기</div><div class="prop"><i class="p3"></i>회전</div><div class="prop"><i class="p4"></i>투명도</div><div class="prop"><i class="p5"></i>색</div>
+        </div>
+        <div><span class="lbl">한 문장이 나타나는 방식</span><div class="chips" id="entryChips"></div></div>
+        <div><span class="lbl">빠르기</span><div class="chips" id="speedChips"></div></div>
+        <div class="stage-tools"><span class="note">고르면 위 미리보기가 다시 재생돼요.</span><button class="btn small ghost" type="button" id="replay">↻ 다시 보기</button></div>
+        <div class="stage" id="stage2"><span class="s-bar"></span><div class="s-name"></div><div class="s-msg"></div><span class="s-dot"></span></div>
+      </div>
+    </div>
+    <div class="opener" data-open="partD"><button class="btn accent" type="button">모션 정했어요 ↓ 만들기</button></div>
+  </section>
+
+  <!-- D. 만들기 -->
+  <section class="block locked" id="partD">
+    <div class="sec-head"><span class="no">GO</span><h2>복사해서 첫 작품 만들기</h2><p>인터뷰했던 <b>같은 채팅</b>에 붙여넣으세요. AI가 기획 카드를 기억하고 있어요.</p></div>
+    <div id="buildBox"></div>
+    <div class="tip" style="margin-top:12px">화면이 안 나오거나 이상하면 → <button class="btn small ghost" type="button" data-modal="tplFix">이럴 땐 이렇게</button></div>
+    <div class="done-box" id="doneBox" style="margin-top:16px">
+      <div style="flex:1;min-width:220px"><b>첫 작품이 화면에 나왔나요?</b><p class="note">글자가 나타나고 마지막에 멈추면 성공이에요.</p></div>
+      <button class="btn ok" type="button" id="doneBtn">됐어요 ✓</button>
+    </div>
+  </section>
+
+  <div class="next"><a class="btn ghost" href="intro.html">← 도입</a><a class="btn accent" href="step2.html" id="toStep2">2단계 효과 얹기 →</a></div>
+</main>
+
+<template id="tplExample" data-title="선생님 예시 · 모션 기획 카드">
+  <p>인터뷰가 끝나면 이런 카드가 나와요. (제일사진영상학원)</p>
+  <div class="copy"><div class="copy-bar"><b>예시 기획 카드</b></div><pre id="exPre"></pre></div>
+  <div class="media" style="margin-top:4px"><video data-src="videos/example_b.mp4" data-label="제일사진영상학원 완성 영상" controls data-autoplay></video></div>
+  <p class="note">이 카드로 만든 완성 영상이에요. 3단계에서 이 정도까지 가 볼 거예요.</p>
+</template>
+<template id="tplVisual" data-title="비주얼 · 모션그래픽에서는?">
+  <p>같은 문장도 색과 글씨만 바꾸면 완전히 다른 가게처럼 보여요.</p>
+  <div class="grid g3">
+    <div class="stage" style="background:#FBF7F0;color:#3B2A20;font-family:'Jua'"><div class="s-msg" style="font-size:24px">오늘도<br>따뜻하게</div></div>
+    <div class="stage" style="background:#14110F;color:#F3E9DD;font-family:'Gowun Batang'"><div class="s-msg" style="font-size:24px">오늘도<br>따뜻하게</div></div>
+    <div class="stage" style="background:#FFD84D;color:#111;font-family:'Black Han Sans'"><div class="s-msg" style="font-size:24px">오늘도<br>따뜻하게</div></div>
+  </div>
+  <p class="note">왼쪽부터 동네 빵집 · 고급 레스토랑 · 할인 행사 느낌</p>
+</template>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const C = ML_CONTENT;
+  const plan = Object.assign({industry:'edu', mood:'clean', msg:'', name:''}, ML.get('plan', {}));
+  const visual = Object.assign({palette:'card', font:'card'}, ML.get('visual', {}));
+  const motion = Object.assign({entry:'pop', speed:'soft'}, ML.get('motion', {}));
+  const saveAll = () => { ML.set('plan', plan); ML.set('visual', visual); ML.set('motion', motion); };
+
+  /* A. 인터뷰 */
+  document.getElementById('interviewBox').innerHTML = copyBox('기획 인터뷰 · 그대로 붙여넣기', C.INTERVIEW);
+  document.getElementById('useExample').addEventListener('click', e => {
+    copyText('인터뷰 대신, 아래를 내 「모션 기획 카드」로 쓸게. 기억해 두고 "알겠어요"라고만 답해 줘.\n\n' + C.EXAMPLE_CARD, e.currentTarget);
+    plan.industry = 'edu'; plan.mood = 'clean'; plan.msg = '사진으로 꿈을 찍다'; plan.name = '제일사진영상학원';
+    saveAll(); paintChips(); msgInput.value = plan.msg; paint();
+  });
+  document.getElementById('copiesBtn').addEventListener('click', () => {
+    openModal('카피 3종 · 이렇게 추천받아요', `<p>인터뷰 5개에 답하면 AI가 서로 다른 스타일로 메인 카피 3개를 제안해요. (예시: 제일사진영상학원)</p>
+      <div class="grid g3">${C.EXAMPLE_COPIES.map(c => `<div class="card hover" style="${c.pick ? 'border:2.5px solid var(--accent)' : ''}">
+        <span class="badge ${c.pick ? 'hot' : ''}">${c.type}${c.pick ? ' · 추천' : ''}</span>
+        <p style="font-family:var(--f-display);font-size:22px;line-height:1.3;margin:10px 0 6px">${esc(c.main)}</p>
+        <p class="note">${esc(c.sub)}</p></div>`).join('')}</div>
+      <div class="tip"><b>고르는 기준</b> — 소리 내어 읽었을 때 바로 이해되는가? 보는 사람의 고민과 맞닿아 있는가? 15자 안팎인가?</div>
+      <p class="note">마음에 안 들면 “2번을 더 짧게”, “1번과 3번을 섞어서”처럼 말하면 다시 만들어 줘요.</p>`);
+  });
+  document.addEventListener('click', e => { if(e.target.closest('[data-modal="tplExample"]')) setTimeout(() => { const p = document.getElementById('exPre'); if(p) p.textContent = C.EXAMPLE_CARD; }, 0); });
+
+  const chipRow = (el, list, key, obj, after) => {
+    el.innerHTML = list.map(x => `<button class="chip" type="button" data-v="${x.id}">${x.label}</button>`).join('');
+    el.addEventListener('click', e => {
+      const b = e.target.closest('.chip'); if(!b) return;
+      obj[key] = b.dataset.v;
+      if(key === 'industry' && !ML.get('moodTouched')){ const ind = C.INDUSTRIES.find(i => i.id === obj[key]); if(ind) plan.mood = ind.mood; }
+      if(key === 'mood') ML.set('moodTouched', true);
+      saveAll(); paintChips(); after && after();
+    });
+  };
+  const indChips = document.getElementById('indChips'), moodChips = document.getElementById('moodChips');
+  const fontChips = document.getElementById('fontChips'), entryChips = document.getElementById('entryChips'), speedChips = document.getElementById('speedChips');
+  chipRow(indChips, C.INDUSTRIES, 'industry', plan);
+  chipRow(moodChips, C.MOODS, 'mood', plan);
+  chipRow(fontChips, [{id:'card',label:'기획 카드대로'}].concat(C.FONTS), 'font', visual, paint);
+  chipRow(entryChips, C.ENTRIES, 'entry', motion, () => { paint(); play(); });
+  chipRow(speedChips, C.SPEEDS, 'speed', motion, () => { paint(); play(); });
+  function paintChips(){
+    const set = (el, v) => el.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
+    set(indChips, plan.industry); set(moodChips, plan.mood); set(fontChips, visual.font); set(entryChips, motion.entry); set(speedChips, motion.speed);
+  }
+  const msgInput = document.getElementById('msgInput');
+  msgInput.value = plan.msg;
+  msgInput.addEventListener('input', () => { plan.msg = msgInput.value; saveAll(); paint(); });
+
+  /* B. 색 */
+  const palList = document.getElementById('palList');
+  palList.innerHTML = `<button class="sw card-opt" type="button" data-v="card"><div class="dots">기획 카드대로</div><span>기획 카드 색 그대로</span></button>` +
+    C.PALETTES.map(p => `<button class="sw" type="button" data-v="${p.id}"><div class="dots"><i style="background:${p.bg}"></i><i style="background:${p.ink}"></i><i style="background:${p.accent}"></i></div><span>${p.label}</span></button>`).join('');
+  palList.addEventListener('click', e => { const b = e.target.closest('.sw'); if(!b) return; visual.palette = b.dataset.v; saveAll(); paint(); });
+
+  /* 미리보기 */
+  const stages = [document.getElementById('stage'), document.getElementById('stage2')];
+  /* 눈누 */
+  document.getElementById('nnHost').innerHTML = noonnuBox('nnBox');
+  const nnTa = document.querySelector('#nnBox .nn-code'), nnState = document.querySelector('#nnBox .nn-state');
+  let nnFam = '';
+  const nnApply = () => {
+    nnFam = applyNoonnu(visual.noonnu || '');
+    nnState.textContent = nnFam ? `✓ 「${nnFam}」 글꼴을 미리보기와 프롬프트에 넣었어요` : (visual.noonnu ? '@font-face 코드가 아니에요. 「웹폰트로 사용」 코드를 통째로 복사하세요' : '');
+  };
+  nnTa.value = visual.noonnu || '';
+  nnTa.addEventListener('input', () => {
+    visual.noonnu = nnTa.value.trim(); nnApply();
+    if(nnFam){ visual.font = 'noonnu'; toast('눈누 글꼴을 적용했어요'); } else if(visual.font === 'noonnu') visual.font = 'card';
+    saveAll(); paint();
+  });
+  nnApply();
+
+  function look(){
+    const p = C.PALETTES.find(x => x.id === visual.palette) || {bg:'#0A0C16', ink:'#FFFFFF', accent:'#FFC400'};
+    const f = visual.font === 'noonnu' && nnFam ? {css:`'${nnFam}'`, noonnu:true} : (C.FONTS.find(x => x.id === visual.font) || {css:"'Noto Sans KR'"});
+    return {p, f};
+  }
+  function paint(){
+    const {p, f} = look();
+    stages.forEach(s => {
+      s.style.background = p.bg; s.style.color = p.ink; s.style.fontFamily = f.css + ",'Noto Sans KR',sans-serif";
+      s.querySelector('.s-dot').style.background = p.accent; s.querySelector('.s-bar').style.background = p.accent;
+      s.querySelector('.s-name').textContent = plan.name || '우리 가게 이름';
+      if(!s.querySelector('.s-msg').dataset.playing) s.querySelector('.s-msg').textContent = plan.msg || '기억할 한 문장';
+    });
+    palList.querySelectorAll('.sw').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === visual.palette));
+    paintChips(); renderBuild();
+  }
+  let typeTimer;
+  function play(){
+    const s = stages[1], name = s.querySelector('.s-name'), msg = s.querySelector('.s-msg');
+    const dur = {calm:1.4, soft:1, snap:.6}[motion.speed];
+    clearInterval(typeTimer);
+    [name, msg].forEach(el => { el.className = el.className.replace(/\sa-\w+/g,''); el.style.animationDuration = ''; });
+    const text = plan.msg || '기억할 한 문장';
+    void s.offsetWidth;
+    name.classList.add('a-fade'); name.style.animationDuration = dur + 's';
+    if(motion.entry === 'type'){
+      msg.innerHTML = [...text].map(ch => `<span class="ch">${ch === ' ' ? '&nbsp;' : esc(ch)}</span>`).join('');
+      const chs = msg.querySelectorAll('.ch'); let i = 0;
+      setTimeout(() => { typeTimer = setInterval(() => { if(i >= chs.length) return clearInterval(typeTimer); chs[i++].classList.add('on'); }, dur * 110); }, dur * 400);
+    } else {
+      msg.textContent = text;
+      msg.style.animationDelay = (dur * .4) + 's';
+      msg.classList.add(motion.entry === 'pop' ? 'a-pop' : 'a-fade'); msg.style.animationDuration = dur + 's';
+    }
+  }
+  document.getElementById('replay').addEventListener('click', play);
+
+  /* D. 만들기 프롬프트 */
+  function renderBuild(){
+    const {p, f} = look();
+    const e = C.ENTRIES.find(x => x.id === motion.entry), sp = C.SPEEDS.find(x => x.id === motion.speed);
+    const color = visual.palette === 'card' ? '기획 카드의 대표 색 그대로 (바탕은 넓게, 포인트 색은 아주 조금)'
+      : `바탕 ${p.bg} · 글자 ${p.ink} · 포인트 ${p.accent} (포인트 색은 아주 조금)`;
+    const font = f.noonnu ? '아래 눈누 웹폰트' : visual.font === 'card' ? '기획 카드의 글자 느낌 그대로 (Google Fonts 한글 글꼴)'
+      : `${f.desc} (Google Fonts의 ${f.gf})`;
+    const text = `위 모션 기획 카드로 첫 작품을 만들어 줘. HTML 파일 하나로, 6초짜리 짧은 모션그래픽.
+- 화면: 가로 16:9, 가운데 정렬, 여백 넉넉히
+- 보여 줄 것: 가게 이름과 「메인 카피」만. 사진 없이 글자와 간단한 도형 1~2개
+- 색: ${color}
+- 글자: ${font}
+- 움직임: 가게 이름이 먼저 나오고, 0.5초 뒤 한 문장이 ${e.desc}. 빠르기는 ${sp.desc}.
+- 규칙: 한글은 자모가 쪼개지지 않게 글자 단위로 / 끝나면 마지막 화면에서 멈춤 / 오른쪽 아래 구석에 작은 「다시 보기」 버튼 / 보여 주기 전에 글자가 잘리거나 겹치지 않는지 스스로 점검` + (f.noonnu ? '\n' + C.FONT_RULE.replace('{code}', visual.noonnu) : '');
+    document.getElementById('buildBox').innerHTML = copyBox('첫 작품 만들기 · 같은 채팅에 붙여넣기', text);
+  }
+
+  /* 단계 열기 */
+  const opened = ML.get('s1open', []);
+  const openPart = (id, scroll) => {
+    const el = document.getElementById(id); if(!el) return;
+    el.classList.remove('locked');
+    document.querySelectorAll(`[data-open="${id}"]`).forEach(o => o.style.display = 'none');
+    if(!opened.includes(id)){ opened.push(id); ML.set('s1open', opened); }
+    if(scroll){ setTimeout(() => el.scrollIntoView({behavior:'smooth', block:'start'}), 60); if(id === 'partC') setTimeout(play, 500); }
+  };
+  opened.forEach(id => openPart(id, false));
+  document.querySelectorAll('[data-open]').forEach(o => o.addEventListener('click', () => openPart(o.dataset.open, true)));
+
+  /* 완료 */
+  const box = document.getElementById('doneBox'), btn = document.getElementById('doneBtn');
+  const pd = () => { if(ML.isDone('step1')){ box.classList.add('is-done'); btn.textContent = '완료 ✓'; } };
+  pd();
+  btn.addEventListener('click', () => { const first = !ML.isDone('step1'); ML.markDone('step1'); pd(); if(first){ confetti(true); openModal('첫 작품 완성! 🎉', '<p>방금 만든 작품이 2단계의 출발점이에요. 이제 효과를 하나씩 얹어 볼게요.</p><a class="btn accent" href="step2.html">2단계로 가기 →</a>'); } });
+
+  paint(); if(opened.includes('partC')) play();
+});
+</script>
+<template id="tplFix" data-title="이럴 땐 이렇게"></template>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('tplFix').innerHTML = '<p>아래 문장을 복사해서 같은 채팅에 보내세요.</p>' +
+    ML_CONTENT.FIXES.map(f => copyBox(f.when, f.say)).join('');
+});
+</script>
+</body>
+</html>

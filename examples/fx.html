@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VLAB 효과 샘플</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VLAB 효과 샘플 — 주소 끝의 ?n=01 ~ 22 로 효과를 고릅니다. 1600×900 무대를 화면에 맞춰 줄여서 보여 줘요. */
+:root{--paper:#F6F1E8;--ink:#1A1D24;--life:#E8744A;--biz:#1F4FD8;--gold:#F2B731;--goldD:#C68A12;--green:#3E8E52;--dark:#14161C}
+html,body{margin:0;height:100%;overflow:hidden;background:#000}
+#wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{position:relative;width:1600px;height:900px;flex:none;overflow:hidden;background:var(--paper);color:var(--ink);
+  font-family:'Noto Sans KR',sans-serif;font-weight:900;transform-origin:center}
+#stage *{position:absolute;box-sizing:border-box}
+.c{left:0;right:0;text-align:center}
+.mark{left:44px;top:34px;font:900 26px 'Noto Sans KR';letter-spacing:.08em;opacity:.55;display:flex;align-items:center;gap:8px;z-index:50}
+.mark i{position:static;width:12px;height:12px;border-radius:50%;background:var(--life);display:inline-block}
+.dark .mark{color:#EDE6D8}
+.ch{position:relative!important;display:inline-block}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage"></div></div>
+<script>
+const S = document.getElementById('stage');
+const n = (new URLSearchParams(location.search).get('n') || '01').padStart(2, '0');
+const C = {paper:'#F6F1E8', ink:'#1A1D24', life:'#E8744A', biz:'#1F4FD8', gold:'#F2B731', goldD:'#C68A12', green:'#3E8E52', dark:'#14161C'};
+const BACK = 'cubic-bezier(.3,1.6,.5,1)', OUT = 'cubic-bezier(.2,.9,.3,1)', INOUT = 'cubic-bezier(.65,0,.35,1)';
+let gen = 0;
+
+/* 화면 맞춤 */
+function fit(){ const k = Math.min(innerWidth / 1600, innerHeight / 900); S.style.transform = `scale(${k})`; }
+addEventListener('resize', fit); fit();
+
+/* 도우미 */
+function el(tag, css, html, parent){ const e = document.createElement(tag); if(css) e.style.cssText = css; if(html != null) e.innerHTML = html; (parent || S).appendChild(e); return e; }
+function A(e, kf, o){
+  const a = e.animate(kf, Object.assign({fill:'both', easing:OUT}, o));
+  // 끝난 움직임은 마지막 모습을 그대로 고정하고 정리 (끝 화면이 사라지는 브라우저 문제 방지)
+  if(a.effect.getComputedTiming().fill !== 'none') a.onfinish = () => { try{ a.commitStyles(); a.cancel(); }catch(_){} };
+  return a;
+}
+function later(ms, fn){ const g = gen; setTimeout(() => { if(g === gen) fn(); }, ms); }
+function chars(e, text){ e.innerHTML = [...text].map(c => `<span class="ch">${c === ' ' ? '&nbsp;' : c}</span>`).join(''); return [...e.querySelectorAll('.ch')]; }
+function svg(w, h, css, inner){ const s = el('div', css); s.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="position:static;overflow:visible">${inner}</svg>`; return s; }
+function draw(path, dur, delay){ const L = path.getTotalLength(); path.style.strokeDasharray = L; return path.animate([{strokeDashoffset:L}, {strokeDashoffset:0}], {duration:dur, delay:delay||0, fill:'both', easing:INOUT}); }
+function mark(){ el('div', '', '<i></i>VLAB').className = 'mark'; }
+function bg(color, dark){ S.style.background = color; S.classList.toggle('dark', !!dark); }
+
+/* ---------- 효과 22개 (각 함수는 전체 길이 ms 를 돌려줌) ---------- */
+const FX = {
+'01'(){ // 깜빡이는 효과
+  bg(C.dark, true);
+  const t = el('div', `left:0;right:0;top:300px;text-align:center;font:400 220px 'Black Han Sans';color:${C.life};letter-spacing:.06em;text-shadow:0 0 18px ${C.life},0 0 60px rgba(232,116,74,.6)`, 'VLAB');
+  const s = el('div', 'left:0;right:0;top:560px;text-align:center;font:700 38px "Noto Sans KR";color:#EDE6D8;letter-spacing:.3em', 'OPEN · AI 교육');
+  A(t, [{opacity:0},{opacity:1,offset:.08},{opacity:.1,offset:.16},{opacity:1,offset:.26},{opacity:.15,offset:.34},{opacity:1,offset:.44},{opacity:1}], {duration:1800, delay:400, easing:'steps(1,end)'});
+  A(s, [{opacity:0},{opacity:1}], {duration:500, delay:2300});
+  return 4200;
+},
+'02'(){ // 타이핑 효과
+  const t = el('div', 'left:0;right:0;top:370px;text-align:center;font:900 86px "Noto Sans KR";letter-spacing:-.02em');
+  const text = '일상이 곧, 비즈니스가 됩니다';
+  const span = el('span', 'position:static', '', t), cur = el('span', `position:static;display:inline-block;width:8px;height:90px;background:${C.life};margin-left:6px;vertical-align:-12px`, '', t);
+  A(cur, [{opacity:1},{opacity:0}], {duration:500, iterations:14, direction:'alternate', easing:'steps(1,end)'});
+  [...text].forEach((c, i) => later(500 + i * 130, () => span.textContent += c));
+  return 500 + text.length * 130 + 1400;
+},
+'03'(){ // 통통 튀는 글자
+  const t = el('div', `left:0;right:0;top:330px;text-align:center;font:400 150px 'Black Han Sans';color:${C.ink}`);
+  chars(t, '일상이 곧').forEach((c, i) => A(c, [{transform:'translateY(260px) scale(.6)', opacity:0}, {transform:'translateY(-40px) scale(1.08)', opacity:1, offset:.6}, {transform:'none', opacity:1}], {duration:700, delay:300 + i * 110, easing:'cubic-bezier(.3,1.3,.5,1)'}));
+  const s = el('div', `left:0;right:0;top:560px;text-align:center;font:700 40px "Noto Sans KR";color:${C.life}`, '비즈니스가 됩니다');
+  A(s, [{opacity:0, transform:'translateY(16px)'}, {opacity:1, transform:'none'}], {duration:500, delay:1200});
+  return 3400;
+},
+'04'(){ // 쿵 떨어지는 효과
+  const t = el('div', `left:0;right:0;top:260px;text-align:center;font:400 300px 'Black Han Sans';color:${C.ink};line-height:1`, 'VLAB');
+  A(t, [{transform:'translateY(-900px) scale(1.4)'}, {transform:'translateY(0) scale(1)'}], {duration:420, delay:300, easing:'cubic-bezier(.55,0,1,.45)'});
+  A(S, [{transform:S.style.transform}, {transform:S.style.transform + ' translate(-14px,10px)'}, {transform:S.style.transform + ' translate(12px,-8px)'}, {transform:S.style.transform + ' translate(-6px,4px)'}, {transform:S.style.transform}], {duration:320, delay:720, easing:'linear', fill:'none'});
+  const u = el('div', `left:520px;width:560px;top:590px;height:26px;border-radius:13px;background:${C.life};transform-origin:left`);
+  A(u, [{transform:'scaleX(0)'}, {transform:'scaleX(1)'}], {duration:450, delay:780});
+  return 3000;
+},
+'05'(){ // 단어가 모이는 효과
+  const words = [['AI 교육', C.ink, -520, -230, -14], ['콘텐츠 제작', C.ink, 480, -260, 12], ['SNS 마케팅', C.biz, -60, 290, -9]];
+  const row = el('div', 'left:0;right:0;top:400px;text-align:center;font:900 76px "Noto Sans KR";white-space:pre');
+  words.forEach(([w, col, x, y, r], i) => {
+    const s = el('span', `position:relative;display:inline-block;color:${col}`, w, row);
+    if(i < 2) el('span', `position:relative;display:inline-block;color:${C.life};margin:0 26px`, '·', row);
+    A(s, [{transform:`translate(${x}px,${y}px) rotate(${r}deg)`, opacity:.35}, {transform:`translate(${x}px,${y}px) rotate(${r}deg)`, opacity:1, offset:.3}, {transform:'none', opacity:1}], {duration:1500, delay:200 + i * 200, easing:INOUT});
+  });
+  row.querySelectorAll('span:nth-child(even)').forEach(d => A(d, [{opacity:0}, {opacity:1}], {duration:300, delay:1800}));
+  return 3600;
+},
+'06'(){ // 형광펜 효과
+  const t = el('div', 'left:0;right:0;top:360px;text-align:center;font:900 92px "Noto Sans KR";white-space:pre');
+  t.innerHTML = '일상이 곧, <span style="position:relative;display:inline-block"><i style="position:absolute;left:-10px;right:-10px;bottom:6px;height:52%;background:rgba(242,183,49,.75);border-radius:6px 14px 8px 12px;transform-origin:left;z-index:-1"></i>비즈니스</span>가 됩니다';
+  t.style.zIndex = 1; t.querySelector('span').style.zIndex = 1;
+  A(t, [{opacity:0, transform:'translateY(20px)'}, {opacity:1, transform:'none'}], {duration:600, delay:200});
+  A(t.querySelector('i'), [{transform:'scaleX(0)'}, {transform:'scaleX(1)'}], {duration:650, delay:1100, easing:INOUT});
+  return 3200;
+},
+'07'(){ // 밑줄 긋는 효과
+  const t = el('div', 'left:0;right:0;top:330px;text-align:center;font:900 92px "Noto Sans KR"', '비즈니스가 됩니다');
+  const e = el('div', `left:0;right:0;top:545px;text-align:center;font:700 40px "Noto Sans KR";color:#8C8577;letter-spacing:.12em`, 'Turning Life into Business');
+  A(t, [{opacity:0}, {opacity:1}], {duration:500, delay:200}); A(e, [{opacity:0}, {opacity:1}], {duration:500, delay:500});
+  const s = svg(740, 60, 'left:430px;top:450px', `<path d="M10 40 C 160 18, 330 52, 480 30 S 680 22, 730 34" fill="none" stroke="${C.life}" stroke-width="11" stroke-linecap="round"/>`);
+  draw(s.querySelector('path'), 800, 1100);
+  return 3200;
+},
+'08'(){ // 빛나는 효과
+  bg(C.dark, true);
+  const t = el('div', `left:0;right:0;top:290px;text-align:center;font:400 230px 'Black Han Sans';color:#FFF3C4;letter-spacing:.04em`, 'VLAB');
+  A(t, [{opacity:0, textShadow:'0 0 0 rgba(242,183,49,0)'}, {opacity:1, textShadow:`0 0 24px ${C.gold}, 0 0 80px rgba(242,183,49,.6)`}], {duration:900, delay:300});
+  A(t, [{textShadow:`0 0 24px ${C.gold}, 0 0 80px rgba(242,183,49,.6)`}, {textShadow:`0 0 12px ${C.gold}, 0 0 40px rgba(242,183,49,.35)`}], {duration:1200, delay:1200, iterations:3, direction:'alternate', easing:'ease-in-out', fill:'none'});
+  const s = el('div', 'left:0;right:0;top:560px;text-align:center;font:700 36px "Noto Sans KR";color:#CFC6B5;letter-spacing:.3em', 'TURNING LIFE INTO BUSINESS');
+  A(s, [{opacity:0}, {opacity:1}], {duration:700, delay:900});
+  return 5000;
+},
+'09'(){ // 숫자 올라가는 효과
+  const num = el('div', `left:0;right:0;top:250px;text-align:center;font:400 250px 'Black Han Sans';color:${C.biz}`, '0');
+  const lab = el('div', 'left:0;right:0;top:540px;text-align:center;font:900 50px "Noto Sans KR"', 'VLAB과 함께한 크리에이터');
+  el('div', 'left:0;right:0;top:620px;text-align:center;font:500 22px "Noto Sans KR";color:#9A9386', '※ 예시 숫자');
+  A(lab, [{opacity:0}, {opacity:1}], {duration:500, delay:200});
+  const g = gen, t0 = performance.now() + 300, dur = 1600, target = 1200;
+  (function tick(now){ if(g !== gen) return; const k = Math.min(1, Math.max(0, (now - t0) / dur)); const e = 1 - Math.pow(1 - k, 3);
+    num.textContent = Math.round(target * e).toLocaleString('ko-KR') + (k >= 1 ? '+' : ''); if(k < 1) requestAnimationFrame(tick); else A(num, [{transform:'scale(1)'}, {transform:'scale(1.08)'}, {transform:'scale(1)'}], {duration:400, easing:BACK}); })(performance.now());  return 3600;
+},
+'10'(){ // 스르륵 떠오르는 효과
+  ['AI 교육', '콘텐츠 제작', 'SNS 마케팅'].forEach((w, i) => {
+    const t = el('div', `left:0;right:0;top:${230 + i * 150}px;text-align:center;font:900 96px "Noto Sans KR";color:${i === 2 ? C.biz : C.ink}`, w);
+    A(t, [{opacity:0, transform:'translateY(40px)', filter:'blur(8px)'}, {opacity:1, transform:'none', filter:'blur(0)'}], {duration:900, delay:300 + i * 350});
+  });
+  return 3400;
+},
+'11'(){ // 밀려 들어오는 효과
+  el('div', `left:0;right:0;top:250px;text-align:center;font:900 70px "Noto Sans KR";color:${C.ink}`, '일상이 곧, 비즈니스가 됩니다');
+  const band = el('div', `left:0;top:560px;width:1180px;height:150px;background:${C.life};border-radius:0 75px 75px 0`);
+  const txt = el('div', 'left:120px;top:590px;font:900 64px "Noto Sans KR";color:#fff;white-space:nowrap', 'VLAB · AI 콘텐츠 특강 모집');
+  const tag = el('div', `left:120px;top:520px;font:900 30px "Noto Sans KR";color:#fff;background:${C.biz};padding:6px 18px;border-radius:10px`, 'NEW');
+  A(band, [{transform:'translateX(-1200px)'}, {transform:'none'}], {duration:700, delay:400, easing:'cubic-bezier(.2,.9,.25,1.05)'});
+  A(txt, [{transform:'translateX(-900px)', opacity:0}, {transform:'none', opacity:1}], {duration:700, delay:600});
+  A(tag, [{transform:'scale(0)'}, {transform:'scale(1)'}], {duration:450, delay:1200, easing:BACK});
+  return 3400;
+},
+'12'(){ // 뿅 튀어나오는 효과
+  const items = [['AI 교육', C.life, '50%'], ['콘텐츠 제작', C.biz, '22px'], ['SNS 마케팅', C.gold, 'tri']];
+  items.forEach(([w, col, shape], i) => {
+    const x = 330 + i * 470;
+    const ic = el('div', `left:${x - 110}px;top:230px;width:220px;height:220px;background:${col};border-radius:${shape === 'tri' ? '0' : shape};${shape === 'tri' ? 'clip-path:polygon(50% 4%,100% 96%,0 96%);' : ''}`);
+    const lb = el('div', `left:${x - 200}px;width:400px;top:500px;text-align:center;font:900 52px "Noto Sans KR"`, w);
+    A(ic, [{transform:'scale(0)'}, {transform:'scale(1.18)', offset:.6}, {transform:'scale(.95)', offset:.8}, {transform:'scale(1)'}], {duration:700, delay:300 + i * 220, easing:'ease-out'});
+    A(lb, [{opacity:0, transform:'translateY(14px)'}, {opacity:1, transform:'none'}], {duration:400, delay:600 + i * 220});
+  });
+  return 3200;
+},
+'13'(){ // 조각이 모이는 효과
+  const cols = [C.life, C.biz, C.gold, C.green, C.biz, C.life, C.green, C.gold];
+  for(let i = 0; i < 8; i++){
+    const gx = 560 + (i % 4) * 120, gy = 300 + Math.floor(i / 4) * 120;
+    const p = el('div', `left:${gx}px;top:${gy}px;width:112px;height:112px;background:${cols[i]};border-radius:${['22px 0 0 0','0','0','0 22px 0 0','0 0 0 22px','0','0','0 0 22px 0'][i]}`);
+    const a = (i / 8) * Math.PI * 2, R = 900;
+    A(p, [{transform:`translate(${Math.cos(a) * R}px,${Math.sin(a) * R * .6}px) rotate(${(i % 2 ? 1 : -1) * 220}deg)`}, {transform:'none'}], {duration:1100, delay:200 + i * 70, easing:'cubic-bezier(.2,.8,.3,1.05)'});
+  }
+  const t = el('div', `left:0;right:0;top:575px;text-align:center;font:400 120px 'Black Han Sans'`, 'VLAB');
+  A(t, [{opacity:0, transform:'translateY(30px)'}, {opacity:1, transform:'none'}], {duration:600, delay:1600});
+  return 3800;
+},
+'14'(){ // 선 그리는 효과
+  const s = svg(520, 420, 'left:540px;top:170px', `
+    <path id="cup" d="M60 150 H360 L340 360 Q336 390 306 390 H114 Q84 390 80 360 Z" fill="${C.paper}" stroke="${C.ink}" stroke-width="12" stroke-linejoin="round"/>
+    <path id="hd" d="M358 190 C 450 190 450 310 348 310" fill="none" stroke="${C.ink}" stroke-width="12" stroke-linecap="round"/>
+    <path id="s1" d="M160 120 C 140 90 180 70 160 30" fill="none" stroke="${C.life}" stroke-width="10" stroke-linecap="round"/>
+    <path id="s2" d="M250 120 C 230 90 270 70 250 30" fill="none" stroke="${C.life}" stroke-width="10" stroke-linecap="round"/>`);
+  const q = id => s.querySelector('#' + id);
+  draw(q('cup'), 1400, 300); draw(q('hd'), 500, 1600); draw(q('s1'), 500, 2200); draw(q('s2'), 500, 2400);
+  q('cup').animate([{fill:C.paper}, {fill:'#F3DCC6'}], {duration:600, delay:1800, fill:'both'});
+  const t = el('div', 'left:0;right:0;top:640px;text-align:center;font:900 60px "Noto Sans KR"', '일상의 한 잔이, 콘텐츠가 됩니다');
+  A(t, [{opacity:0}, {opacity:1}], {duration:600, delay:2700});
+  return 4600;
+},
+'15'(){ // 선으로 잇는 효과
+  const P = [['일상', 260, C.paper, C.ink], ['콘텐츠', 800, C.paper, C.ink], ['비즈니스', 1340, C.biz, '#fff']];
+  const s = svg(1600, 900, 'left:0;top:0', `<path id="a" d="M380 450 C 520 330 600 330 680 450" fill="none" stroke="${C.ink}" stroke-width="7" stroke-linecap="round"/>
+    <path id="b" d="M920 450 C 1060 570 1140 570 1220 450" fill="none" stroke="${C.ink}" stroke-width="7" stroke-linecap="round"/>`);
+  P.forEach(([w, x, b, f], i) => {
+    const p = el('div', `left:${x - 130}px;top:395px;width:260px;height:110px;border-radius:55px;background:${b};color:${f};border:6px solid ${i === 2 ? C.biz : C.ink};display:flex;align-items:center;justify-content:center;font:900 44px "Noto Sans KR"`, w);
+    A(p, [{transform:'scale(0)'}, {transform:'scale(1)'}], {duration:550, delay:300 + i * 1000, easing:BACK});
+  });
+  draw(s.querySelector('#a'), 600, 800); draw(s.querySelector('#b'), 600, 1800);
+  const dot = el('div', `left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;background:${C.life};offset-path:path('M380 450 C 520 330 600 330 680 450 L 920 450 C 1060 570 1140 570 1220 450')`);
+  A(dot, [{offsetDistance:'0%', opacity:1}, {offsetDistance:'100%', opacity:1}], {duration:1800, delay:2600, easing:INOUT, fill:'both'});
+  return 5000;
+},
+'16'(){ // 모양이 바뀌는 효과
+  const b = el('div', `left:650px;top:300px;width:300px;height:300px;border-radius:50%;background:${C.life};display:flex;align-items:center;justify-content:center;color:#fff;font:400 0px 'Black Han Sans'`, 'VLAB');
+  A(b, [
+    {left:'650px', width:'300px', borderRadius:'150px', background:C.life, fontSize:'0px'},
+    {left:'650px', width:'300px', borderRadius:'150px', background:C.life, fontSize:'0px', offset:.15},
+    {left:'600px', width:'400px', borderRadius:'48px', background:C.biz, fontSize:'0px', offset:.45},
+    {left:'600px', width:'400px', borderRadius:'48px', background:C.biz, fontSize:'0px', offset:.6},
+    {left:'400px', width:'800px', borderRadius:'150px', background:C.gold, fontSize:'150px', color:C.ink}], {duration:2600, delay:200, easing:INOUT});
+  return 3800;
+},
+'17'(){ // 막대가 솟는 효과
+  const vals = [12, 24, 18, 36], max = 36;
+  el('div', `left:300px;right:300px;top:700px;height:6px;background:${C.ink}`);
+  vals.forEach((v, i) => {
+    const h = v / max * 420, x = 380 + i * 230, best = v === max;
+    const bar = el('div', `left:${x}px;top:${700 - h}px;width:150px;height:${h}px;border-radius:14px 14px 0 0;background:${best ? C.gold : C.biz};transform-origin:bottom`);
+    const num = el('div', `left:${x}px;width:150px;top:${640 - h}px;text-align:center;font:400 52px 'Black Han Sans'`, v);
+    el('div', `left:${x}px;width:150px;top:720px;text-align:center;font:700 28px "Noto Sans KR";color:#6E6A60`, `${i + 1}주차`);
+    A(bar, [{transform:'scaleY(0)'}, {transform:'scaleY(1.08)', offset:.7}, {transform:'scaleY(1)'}], {duration:800, delay:300 + i * 200, easing:'ease-out'});
+    A(num, [{opacity:0, transform:'translateY(30px)'}, {opacity:1, transform:'none'}], {duration:500, delay:700 + i * 200});
+    if(best){ const t = el('div', `left:${x - 10}px;top:${560 - h}px;width:170px;height:62px;border-radius:31px;background:${C.life};color:#fff;font:900 32px "Noto Sans KR";display:flex;align-items:center;justify-content:center`, 'BEST');
+      A(t, [{transform:'scale(0) rotate(-20deg)'}, {transform:'scale(1) rotate(-6deg)'}], {duration:500, delay:1700, easing:BACK}); }
+  });
+  const l = el('div', 'left:300px;top:110px;font:900 46px "Noto Sans KR"', '주차별 콘텐츠 조회수');
+  el('div', 'left:300px;top:175px;font:500 22px "Noto Sans KR";color:#9A9386', '※ 예시 숫자 (만 회)');
+  return 3800;
+},
+'18'(){ // 닦아내는 효과
+  const a = el('div', 'left:0;right:0;top:360px;text-align:center;font:900 120px "Noto Sans KR"', '일상이 곧,');
+  const b = el('div', `left:0;right:0;top:360px;text-align:center;font:900 120px "Noto Sans KR";color:${C.biz}`, '비즈니스가 됩니다');
+  A(a, [{opacity:0}, {opacity:1}], {duration:400, delay:200});
+  const band = el('div', `left:0;top:0;width:520px;height:900px;background:${C.life};z-index:5`);
+  A(band, [{transform:'translateX(-560px)'}, {transform:'translateX(1660px)'}], {duration:900, delay:1500, easing:INOUT});
+  A(a, [{clipPath:'inset(0 0 0 0)'}, {clipPath:'inset(0 0 0 100%)'}], {duration:900, delay:1500, easing:INOUT, fill:'forwards'});
+  A(b, [{clipPath:'inset(0 100% 0 0)'}, {clipPath:'inset(0 0 0 0)'}], {duration:900, delay:1500, easing:INOUT});
+  return 3800;
+},
+'19'(){ // 원으로 열리는 효과
+  el('div', 'left:0;right:0;top:380px;text-align:center;font:900 90px "Noto Sans KR"', '일상이 곧,');
+  const c1 = el('div', `left:0;top:0;width:1600px;height:900px;background:${C.biz}`);
+  const c2 = el('div', `left:0;top:0;width:1600px;height:900px;background:${C.paper};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px`);
+  el('div', `position:static;font:400 200px 'Black Han Sans';color:${C.ink};line-height:1`, 'VLAB', c2);
+  el('div', `position:static;font:700 40px "Noto Sans KR";color:${C.life};letter-spacing:.2em`, 'TURNING LIFE INTO BUSINESS', c2);
+  A(c1, [{clipPath:'circle(0px at 800px 450px)'}, {clipPath:'circle(950px at 800px 450px)'}], {duration:800, delay:1000, easing:INOUT});
+  A(c2, [{clipPath:'circle(0px at 800px 450px)'}, {clipPath:'circle(950px at 800px 450px)'}], {duration:900, delay:1700, easing:INOUT});
+  return 4000;
+},
+'20'(){ // 카드 뒤집는 효과
+  S.style.perspective = '1600px';
+  const card = el('div', 'left:480px;top:170px;width:640px;height:560px;transform-style:preserve-3d');
+  const face = (b, f, html, back) => el('div', `inset:0;border-radius:36px;background:${b};color:${f};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;backface-visibility:hidden;box-shadow:0 30px 60px rgba(0,0,0,.18);${back ? 'transform:rotateY(180deg)' : ''}`, html, card);
+  face('#fff', C.ink, `<div style="position:static;font:700 36px 'Noto Sans KR';color:#8C8577">오늘의 강의는?</div><div style="position:static;font:400 160px 'Black Han Sans';color:${C.life}">?</div>`);
+  face(C.biz, '#fff', `<div style="position:static;font:700 36px 'Noto Sans KR';opacity:.8">VLAB 특강</div><div style="position:static;font:900 76px 'Noto Sans KR'">AI 콘텐츠 제작</div>`, true);
+  A(card, [{transform:'rotateY(0)'}, {transform:'rotateY(0)', offset:.35}, {transform:'rotateY(180deg)'}], {duration:2200, delay:300, easing:INOUT});
+  return 4000;
+},
+'21'(){ // 터지는 효과
+  const t = el('div', 'left:0;right:0;top:370px;text-align:center;font:900 100px "Noto Sans KR";z-index:2', '일상이 곧, <span style="position:static;color:#1F4FD8">비즈니스</span>가 됩니다');
+  A(t, [{transform:'scale(.3)', opacity:0}, {transform:'scale(1.06)', opacity:1, offset:.7}, {transform:'scale(1)', opacity:1}], {duration:600, delay:300, easing:'ease-out'});
+  const cv = el('canvas', 'left:0;top:0;width:1600px;height:900px;z-index:1'); cv.width = 1600; cv.height = 900;
+  const ctx = cv.getContext('2d'), cols = [C.life, C.biz, C.gold, C.green], P = [];
+  for(let i = 0; i < 120; i++){ const a = Math.random() * Math.PI * 2, sp = 9 + Math.random() * 14; P.push({x:800, y:440, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp - 6, r:7 + Math.random() * 8, rot:Math.random() * 6, vr:(Math.random() - .5) * .4, c:cols[i % 4], s:i % 3}); }
+  const g = gen; let t0 = null;
+  later(650, () => requestAnimationFrame(function f(now){ if(g !== gen) return; if(!t0) t0 = now; const k = (now - t0) / 2600;
+    ctx.clearRect(0, 0, 1600, 900);
+    P.forEach(p => { p.vy += .42; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.rot += p.vr; ctx.save(); ctx.globalAlpha = Math.max(0, 1 - Math.max(0, k - .65) / .35); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.c;
+      if(p.s === 0) ctx.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); else if(p.s === 1){ ctx.beginPath(); ctx.arc(0, 0, p.r * .7, 0, 7); ctx.fill(); } else { ctx.beginPath(); ctx.moveTo(0, -p.r); ctx.lineTo(p.r, p.r); ctx.lineTo(-p.r, p.r); ctx.fill(); } ctx.restore(); });
+    if(k < 1) requestAnimationFrame(f); }));
+  return 3800;
+},
+'22'(){ // 반짝 지나가는 효과
+  bg(C.dark, true);
+  const box = el('div', 'left:0;right:0;top:280px;height:260px;text-align:center;overflow:hidden');
+  const t = el('div', `left:0;right:0;top:0;text-align:center;font:400 240px 'Black Han Sans';line-height:260px;color:${C.gold};background:linear-gradient(105deg, ${C.gold} 40%, #FFFBEA 50%, ${C.gold} 60%) no-repeat;background-size:300% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent`, 'VLAB', box);
+  A(t, [{opacity:0, transform:'translateY(30px)'}, {opacity:1, transform:'none'}], {duration:600, delay:200});
+  A(t, [{backgroundPosition:'100% 0'}, {backgroundPosition:'0% 0'}], {duration:900, delay:1200, easing:INOUT});
+  const s = el('div', 'left:0;right:0;top:580px;text-align:center;font:700 34px "Noto Sans KR";color:#CFC6B5;letter-spacing:.24em', 'AI 교육 · 콘텐츠 제작 · SNS 마케팅');
+  A(s, [{opacity:0}, {opacity:1}], {duration:500, delay:900});
+  [[1120, 270, 2000], [470, 500, 2200]].forEach(([x, y, d]) => {
+    const st = svg(60, 60, `left:${x}px;top:${y}px`, `<path d="M30 0 L36 24 L60 30 L36 36 L30 60 L24 36 L0 30 L24 24Z" fill="#FFF3C4"/>`);
+    A(st, [{transform:'scale(0) rotate(0)', opacity:0}, {transform:'scale(1.2) rotate(45deg)', opacity:1, offset:.5}, {transform:'scale(.8) rotate(90deg)', opacity:1}], {duration:600, delay:d, easing:BACK});
+  });
+  return 3800;
+},
+};
+
+/* 반복 재생: 효과 → 1.5초 멈춤 → 처음부터 */
+function play(){
+  gen++;
+  S.getAnimations({subtree:true}).forEach(a => a.cancel());
+  S.innerHTML = ''; S.style.perspective = ''; bg(C.paper, false);
+  mark();
+  const d = (FX[n] || FX['01'])();
+  if(!new URLSearchParams(location.search).has('still')) later(d + 1500, play);   // ?still 이면 끝 화면에서 멈춤
+}
+(document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(play);
+</script>
+</body>
+</html>

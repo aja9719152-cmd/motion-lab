@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>자료실 · 모션 실습실</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+<script src="assets/js/content.js"></script>
+<script src="assets/js/common.js"></script>
+<style>
+  .res{display:flex;flex-direction:column;gap:8px}
+  .res h3{font-size:20px}
+  .links{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+  .links a{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:10px;text-decoration:none;border:1.5px solid var(--line);background:var(--bg);transition:.2s}
+  .links a:hover{border-color:var(--accent);transform:translateX(4px)}
+  .links a span{color:var(--sub);font-size:14px}
+  table{border-collapse:collapse;width:100%;font-size:15px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1.5px solid var(--line);vertical-align:top}
+  th{font-size:13px;color:var(--sub)}
+</style>
+</head>
+<body data-page="resources">
+<main class="wrap">
+  <div class="hero reveal">
+    <span class="eyebrow">자료실</span>
+    <h1>필요할 때 <em>꺼내 쓰는</em> 곳</h1>
+    <p class="lead">카드를 누르면 자세한 내용이 열려요.</p>
+  </div>
+
+  <section class="block">
+    <div class="grid g3">
+      <button class="card click res" type="button" data-modal="tplStuck"><h3>🆘 막혔을 때</h3><p class="note">화면이 안 나와요 · 너무 많이 바뀌었어요 · 되돌리기</p></button>
+      <button class="card click res" type="button" data-modal="tplAI"><h3>🤖 Claude · Gemini 차이</h3><p class="note">결과 화면이 어디에 보이는지, 저장하는 법</p></button>
+      <button class="card click res" type="button" data-modal="tplRec"><h3>🎬 화면 녹화하는 법</h3><p class="note">윈도우 · 맥에서 mp4로 저장</p></button>
+      <button class="card click res" type="button" data-modal="tplImg"><h3>🖼️ 무료 이미지</h3><p class="note">상업적으로 써도 되는 사이트, Pinterest 쓰는 법</p></button>
+      <button class="card click res" type="button" data-modal="tplFont"><h3>🔤 한글 글꼴</h3><p class="note">눈누에서 고르고 AI에게 알려 주기</p></button>
+      <button class="card click res" type="button" data-modal="tplWords"><h3>📖 쉬운 용어 사전</h3><p class="note">키프레임, 이징, 에셋… 몰라도 되지만 궁금하면</p></button>
+      <button class="card click res" type="button" data-modal="tplMore"><h3>🏠 집에서 더 해 보기</h3><p class="note">모션 예시와 요청문을 함께 보는 사이트</p></button>
+      <a class="card click res" href="export-remotion.html"><h3>🎬 Remotion으로 mp4 <span class="badge">선택</span></h3><p class="note">설치돼 있을 때: 깨끗한 영상 파일 + 배경음악 + (Qwen TTS가 있으면) 나레이션</p></a>
+      <a class="card click res" href="photo-tool.html"><h3>📷 사진 끼우기 도우미</h3><p class="note">AI가 만든 코드에 내 사진 넣고 바로 재생</p></a>
+    </div>
+  </section>
+  <div class="next"><a class="btn ghost" href="index.html">← 지도</a></div>
+</main>
+
+<template id="tplStuck" data-title="🆘 막혔을 때"></template>
+<template id="tplAI" data-title="🤖 Claude · Gemini 차이">
+  <table>
+    <tr><th></th><th>Claude</th><th>Gemini</th></tr>
+    <tr><td><b>결과 화면</b></td><td>답변 옆(오른쪽)에 결과 화면이 열려요. 안 열리면 답변 속 결과 카드를 눌러요.</td><td>입력창 아래 <b>캔버스(Canvas)</b>를 켜고 보내면 오른쪽에 미리보기가 떠요.</td></tr>
+    <tr><td><b>전체 화면</b></td><td>결과 화면 위의 전체 화면 버튼</td><td>캔버스 미리보기의 전체 화면 버튼</td></tr>
+    <tr><td><b>코드 저장</b></td><td>결과 화면의 다운로드 또는 코드 복사</td><td>캔버스의 「코드」 탭 → 복사</td></tr>
+  </table>
+  <div class="tip">어느 쪽이든 결과 화면이 안 보이면: “미리보기 화면이 안 보여. HTML 파일 하나로 다시 만들어서 바로 보이게 해 줘.”</div>
+</template>
+<template id="tplRec" data-title="🎬 화면 녹화하는 법">
+  <ol class="do">
+    <li>작품을 <b>전체 화면</b>으로 띄워요.</li>
+    <li>윈도우: <span class="keys">Win</span>+<span class="keys">Shift</span>+<span class="keys">R</span> → 녹화할 영역을 끌어서 지정 → 「시작」</li>
+    <li>맥: <span class="keys">⇧</span>+<span class="keys">⌘</span>+<span class="keys">5</span> → 「선택 부분 기록」</li>
+    <li>작품의 「다시 보기」를 눌러 처음부터 재생 → 끝나면 정지 → 저장</li>
+  </ol>
+  <div class="tip">녹화 시작 전 1초 정도 빈 화면을 두면 앞부분이 잘리지 않아요. 마우스는 화면 밖으로!</div>
+  <p>끊김 없는 깨끗한 영상이나 소리가 필요하면 → <a class="btn small" href="export-remotion.html">Remotion으로 mp4 뽑기</a></p>
+</template>
+<template id="tplImg" data-title="🖼️ 무료 이미지"><div id="imgList"></div>
+  <div class="tip"><b>Pinterest는 참고용.</b> 분위기·구도를 고를 때만 보고, 실제 작품에는 위 사이트의 사진이나 내가 찍은 사진을 써요. 다른 사람의 사진을 허락 없이 쓰면 저작권 문제가 생길 수 있어요.</div>
+</template>
+<template id="tplFont" data-title="🔤 한글 글꼴">
+  <ol class="do">
+    <li><a href="https://noonnu.cc" target="_blank" rel="noopener">눈누(noonnu.cc) ↗</a> 에서 미리보기 칸에 내 가게 이름을 쳐 보기</li>
+    <li>마음에 드는 글꼴의 <b>사용 범위</b>에 「영상」이 허용인지 확인</li>
+    <li>「웹폰트로 사용」 코드(@font-face …)를 통째로 복사</li>
+    <li>AI에게: “모든 글자를 아래 웹폰트로 바꿔 줘.” + 복사한 코드 붙여넣기</li>
+  </ol>
+  <table>
+    <tr><th>느낌</th><th>찾아볼 글꼴</th></tr>
+    <tr><td>통통 · 귀여움</td><td>배민 주아체, 카페24 써라운드</td></tr>
+    <tr><td>굵고 힘 있게</td><td>여기어때 잘난체, 배민 도현체</td></tr>
+    <tr><td>손글씨 · 따뜻함</td><td>나눔손글씨 펜, 교보 손글씨</td></tr>
+    <tr><td>깔끔 · 고급</td><td>프리텐다드, 나눔명조, 고운바탕</td></tr>
+  </table>
+</template>
+<template id="tplWords" data-title="📖 쉬운 용어 사전">
+  <table>
+    <tr><td><b>키프레임</b></td><td>움직임의 시작 모습과 끝 모습. 그 사이는 컴퓨터가 채워요.</td></tr>
+    <tr><td><b>이징</b></td><td>빠르기 느낌. 일정하게 / 부드럽게 멈추기 / 통통 튀기</td></tr>
+    <tr><td><b>시간차(딜레이)</b></td><td>여러 개가 한꺼번에가 아니라 하나씩 차례로 움직이게 하는 것</td></tr>
+    <tr><td><b>에셋</b></td><td>작품에 넣을 그림·사진·로고 같은 재료</td></tr>
+    <tr><td><b>트랜지션</b></td><td>장면이 바뀌는 방식 (닦아내기, 원으로 열기 등)</td></tr>
+    <tr><td><b>HTML</b></td><td>웹페이지를 만드는 코드. 크롬에서 열면 바로 움직여요.</td></tr>
+  </table>
+</template>
+<template id="tplMore" data-title="🏠 집에서 더 해 보기">
+  <ul class="links">
+    <li><a href="https://www.aicssanimations.com/directory/Motion-Prompts" target="_blank" rel="noopener">AI CSS Animations · Motion Prompts ↗ <span>움직임 예시와 요청문</span></a></li>
+    <li><a href="https://oneshotted.io/" target="_blank" rel="noopener">Oneshotted ↗ <span>AI가 만든 모션과 그 요청문</span></a></li>
+  </ul>
+  <div class="tip">마음에 드는 예시의 요청문을 가져와서 “움직임만 가져오고 내용은 내 기획 카드로 바꿔 줘”라고 하면 돼요.</div>
+</template>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const C = ML_CONTENT;
+  document.getElementById('tplStuck').innerHTML = '<p>복사해서 같은 채팅에 보내세요. 그래도 안 되면 손을 들어 주세요!</p>' + C.FIXES.map(f => copyBox(f.when, f.say)).join('');
+  document.getElementById('tplImg').content.querySelector('#imgList').innerHTML =
+    '<ul class="links">' + C.IMAGE_SITES.map(s => `<li><a href="${s.url}" target="_blank" rel="noopener">${s.name} ↗ <span>${s.note}</span></a></li>`).join('') + '</ul>';
+});
+</script>
+</body>
+</html>

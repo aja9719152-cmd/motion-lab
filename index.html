@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>모션 실습실</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+<script src="assets/js/content.js"></script>
+<script src="assets/js/common.js"></script>
+<style>
+  .map{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;position:relative}
+  @media (max-width:900px){.map{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:520px){.map{grid-template-columns:1fr}}
+  .stop{display:flex;flex-direction:column;gap:8px;text-decoration:none;min-height:210px;position:relative;overflow:hidden}
+  .stop .n{font-family:var(--f-display);font-size:40px;line-height:1;color:var(--accent)}
+  .stop h3{font-size:22px}
+  .stop p{color:var(--sub);font-size:14.5px}
+  .stop .st{margin-top:auto}
+  .stop.is-done{border-color:var(--ok)}
+  .stop.is-done .n{color:var(--ok)}
+  .stop.is-next{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft),var(--shadow)}
+  .stop.is-next::after{content:"지금 여기";position:absolute;top:14px;right:14px;font-size:12px;font-weight:700;color:#fff;background:var(--accent);border-radius:999px;padding:2px 9px;animation:bob 1.6s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-3px)}}
+  .how{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:700px){.how{grid-template-columns:1fr}}
+  .split{display:flex;gap:8px;height:120px}
+  .split div{border-radius:10px;border:1.5px solid var(--line);flex:1;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;background:var(--soft)}
+  .split div:first-child{background:var(--accent-soft);color:var(--accent)}
+</style>
+</head>
+<body data-page="home">
+<main class="wrap">
+  <div class="hero reveal">
+    <span class="eyebrow">AI × 코드 모션그래픽</span>
+    <h1>말로 시키면 <em>움직이는 홍보 영상</em>이 나와요</h1>
+    <p class="lead">코드는 AI가 쓰고, 무엇을 만들지는 내가 정합니다. 복사해서 붙여넣고, 효과를 하나씩 얹어서, 내 작품까지 세 단계로 완성해요.</p>
+    <div class="row" style="margin-top:20px">
+      <a class="btn accent" id="goNext" href="intro.html">시작하기 →</a>
+      <button class="btn ghost" type="button" data-modal="tplHow">이 페이지 쓰는 법</button>
+      <button class="btn ghost" type="button" onclick="askReset()">⟲ 처음부터 다시</button>
+    </div>
+  </div>
+
+  <section class="block reveal">
+    <div class="sec-head"><span class="no">지도</span><h2>오늘 가는 길</h2><p>끝낸 단계에는 ✓가 붙어요. 순서대로 가면 됩니다.</p></div>
+    <div class="map" id="map"></div>
+  </section>
+
+  <section class="block reveal">
+    <div class="sec-head"><span class="no">준비</span><h2>시작 전에 딱 두 가지</h2></div>
+    <div class="how">
+      <div class="card hover">
+        <h3 style="font-size:20px">① AI 창을 열어 두세요</h3>
+        <p class="note" style="margin:6px 0 14px">Claude가 기본이고, Gemini도 같은 문장으로 쓸 수 있어요. 로그인까지 해 두세요.</p>
+        <div class="row">
+          <a class="btn" href="https://claude.ai/new" target="_blank" rel="noopener">Claude 열기 ↗</a>
+          <a class="btn ghost" href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini 열기 ↗</a>
+        </div>
+      </div>
+      <div class="card hover">
+        <h3 style="font-size:20px">② 화면을 반반 나누세요</h3>
+        <p class="note" style="margin:6px 0 14px">창을 잡고 <span class="keys">Win</span> + <span class="keys">←</span> / <span class="keys">→</span> 를 누르면 반씩 나뉘어요.</p>
+        <div class="split"><div>이 실습 페이지<br>(복사)</div><div>AI 창<br>(붙여넣기)</div></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<template id="tplHow" data-title="이 페이지 쓰는 법">
+  <ol class="do">
+    <li><b>회색 상자의 「복사」</b>를 누르고, AI 창에 <span class="keys">Ctrl</span>+<span class="keys">V</span> 로 붙여넣어 보내요.</li>
+    <li>노란색 부분은 <b>내 것으로 바꾸는 칸</b>이에요. 페이지의 입력칸에 쓰면 자동으로 바뀌어요.</li>
+    <li>다 했으면 <b>「됐어요」</b>를 눌러 체크해요. 폭죽이 터지면 다음으로!</li>
+    <li>막히면 상단의 <b>자료실 → 막혔을 때</b>, 그래도 안 되면 손을 들어 주세요.</li>
+  </ol>
+  <div class="tip">입력한 내용과 체크는 이 브라우저에 저장돼요. 다른 컴퓨터에서는 처음부터 보여요.</div>
+</template>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const stops = [
+    {id:'intro', href:'intro.html', n:'0', t:'도입', d:'AI 영상을 만드는 3가지 방법과, 우리가 할 “코드 모션그래픽”'},
+    {id:'step1', href:'step1.html', n:'1', t:'첫 작품', d:'짧은 인터뷰로 기획 카드를 만들고, 6초짜리 첫 작품 완성'},
+    {id:'step2', href:'step2.html', n:'2', t:'효과 얹기', d:'효과 22개 중 골라서 첫 작품에 하나씩 더해 보기'},
+    {id:'step3', href:'step3.html', n:'3', t:'내 작품', d:'연습한 효과로 15초 작품 완성 → 녹화 → 공유'},
+  ];
+  const next = stops.find(s => !ML.isDone(s.id));
+  document.getElementById('map').innerHTML = stops.map(s => {
+    const done = ML.isDone(s.id), isNext = next && next.id === s.id;
+    return `<a class="card click stop ${done?'is-done':''} ${isNext?'is-next':''}" href="${s.href}">
+      <span class="n">${done?'✓':s.n}</span><h3>${s.t}</h3><p>${s.d}</p>
+      <span class="st badge ${done?'ok':''}">${done?'완료':'시작 전'}</span></a>`;
+  }).join('');
+  if(next){ const g = document.getElementById('goNext'); g.href = next.href; if(next.id!=='intro') g.textContent = '이어서 하기 →'; }
+  else { document.getElementById('goNext').textContent = '모두 완료! 🎉'; }
+  if(!ML.get('seenHow')){ ML.set('seenHow', true); setTimeout(() => document.querySelector('[data-modal="tplHow"]').click(), 600); }
+});
+</script>
+</body>
+</html>
